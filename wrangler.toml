@@ -1,5 +1,22 @@
+name = "smartchef-toko"
+main = "src/index.ts"
+compatibility_date = "2026-06-01"
+
+[vars]
+APP_URL = "https://toko.smartchef.my.id"
+MAIN_SITE_URL = "https://smartchef.my.id"
+AUTHORITY_URL = "https://chefwarman.my.id"
+DEFAULT_PRODUCT_LIMIT = "15"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "smartchef_toko_db"
 database_id = "e40a985c-911f-40ce-b667-26fcc0a58356"
 
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "smartchef-toko-media"
+
+[[routes]]
+pattern = "toko.smartchef.my.id/*"
+zone_name = "smartchef.my.id"
