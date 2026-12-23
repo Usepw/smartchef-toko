@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Preview Toko + Tool Status WA 7 Hari — SmartChef Toko</title>
+  <style>
+    :root {
+      --primary: #0f4c5c;
+      --primary-soft: #e6f1f4;
+      --accent: #e36414;
+      --bg: #f3f5f7;
+      --card: #ffffff;
+      --text: #162026;
+      --muted: #5d6b73;
+      --border: #e2e8ec;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: #101820;
+      color: #fff;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+    .row-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .theme-btn, .mode-btn {
+      border: 1px solid rgba(255,255,255,.25);
+      background: rgba(255,255,255,.08);
+      color: #fff;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .theme-btn.active, .mode-btn.active {
+      background: #fff;
+      color: #101820;
+      font-weight: 700;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    .layout {
+      max-width: 980px;
+      margin: 18px auto 96px;
+      padding: 0 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 18px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--card);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(16, 24, 32, .08);
+      border: 1px solid var(--border);
+    }
+    .banner {
+      background: linear-gradient(135deg, var(--primary), #1b2832);
+      color: #fff;
+      padding: 20px;
+    }
+    .store-head { display: flex; gap: 14px; align-items: center; }
+    .logo {
+      width: 56px; height: 56px; border-radius: 16px;
+      background: #fff; color: var(--primary);
+      display: grid; place-items: center; font-weight: 800; font-size: 19px; flex-shrink: 0;
+    }
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,.16); }
+    .meta {
+      margin-top: 12px; font-size: 12px; color: rgba(255,255,255,.88);
+      display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .controls { padding: 14px 16px 8px; display: flex; flex-direction: column; gap: 10px; }
+    .search, .input-sm, .caption-box {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 12px; font-size: 13.5px; outline: none; font-family: inherit;
+    }
+    .cats, .days { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+    .cat-btn, .day-btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 6px 11px; border-radius: 999px; font-size: 12px; cursor: pointer; white-space: nowrap;
+    }
+    .cat-btn.active, .day-btn.active {
+      background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 700;
+    }
+    .quota-note {
+      margin: 0 16px 8px; font-size: 11.5px; color: var(--muted);
+      background: var(--primary-soft); padding: 7px 10px; border-radius: 10px;
+      display: flex; justify-content: space-between;
+    }
+    .menu-list { padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 11px; }
+    .item {
+      border: 1px solid var(--border); border-radius: 16px; padding: 12px;
+      display: flex; gap: 12px; align-items: flex-start;
+    }
+    .thumb {
+      width: 68px; height: 68px; border-radius: 12px; background: var(--primary-soft);
+      color: var(--primary); display: grid; place-items: center; font-weight: 700;
+      font-size: 11.5px; flex-shrink: 0; text-align: center; padding: 4px;
+    }
+    .item-body { flex: 1; min-width: 0; }
+    .item-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+    .item-title { font-weight: 700; font-size: 14.5px; }
+    .price { font-weight: 700; color: var(--primary); font-size: 13.5px; white-space: nowrap; }
+    .desc { font-size: 12px; color: var(--muted); margin: 4px 0 8px; line-height: 1.4; }
+    .item-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .tag { font-size: 11px; padding: 2px 8px; border-radius: 6px; font-weight: 600; }
+    .tag.ready { background: #e8f7ee; color: #166534; }
+    .tag.po { background: #fff3e8; color: #9a3412; }
+    .tag.sold { background: #f1f5f9; color: #64748b; }
+    .add-btn {
+      border: none; background: var(--primary); color: #fff;
+      padding: 6px 11px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .add-btn:disabled { background: #cbd5e1; cursor: not-allowed; }
+    .footer {
+      background: #f8fafc; border-top: 1px solid var(--border);
+      padding: 14px 16px; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.6;
+    }
+    .footer a { color: var(--primary); font-weight: 600; text-decoration: none; }
+
+    /* WA Status Tool */
+    .tool-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .tool-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .tool-head h2 { margin: 0; font-size: 17px; }
+    .pill {
+      font-size: 11px; padding: 3px 9px; border-radius: 999px;
+      background: var(--primary-soft); color: var(--primary); font-weight: 700;
+    }
+    .canvas-wrap {
+      background: #0f172a; border-radius: 16px; padding: 12px;
+      display: grid; place-items: center;
+    }
+    canvas#waCanvas {
+      width: 100%; max-width: 260px; aspect-ratio: 9 / 16;
+      border-radius: 12px; display: block; background: #fff;
+    }
+    .caption-box { min-height: 120px; resize: vertical; line-height: 1.5; background: #fafbfc; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-primary {
+      flex: 1; border: none; background: var(--primary); color: #fff;
+      padding: 10px 14px; border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 13px;
+    }
+    .btn-outline {
+      flex: 1; border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 10px 14px; border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 13px;
+    }
+    .hint { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+    .toast {
+      position: fixed; bottom: 76px; right: 18px; background: #101820; color: #fff;
+      padding: 9px 14px; border-radius: 10px; font-size: 12.5px; opacity: 0;
+      pointer-events: none; transition: opacity .2s ease; z-index: 60;
+    }
+    .toast.show { opacity: 1; }
+
+    .cart-bar {
+      position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+      width: min(520px, calc(100% - 24px)); background: var(--accent); color: #fff;
+      border-radius: 16px; padding: 12px 16px; display: flex; justify-content: space-between;
+      align-items: center; box-shadow: 0 10px 24px rgba(0,0,0,.22); cursor: pointer;
+      border: none; font-size: 14px; font-weight: 700; z-index: 25;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, .55);
+      display: none; place-items: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: #fff; width: 100%; max-width: 430px; border-radius: 18px;
+      padding: 18px; max-height: 85vh; overflow: auto;
+    }
+    .cart-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+    .qty-ctrl { display: flex; gap: 6px; align-items: center; }
+    .qty-ctrl button { width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--border); background: #fff; cursor: pointer; }
+    .field { margin-top: 10px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 10px; font-size: 13.5px; }
+    .modal-actions { display: flex; gap: 8px; margin-top: 14px; }
+    .btn-wa { flex: 2; padding: 10px; border-radius: 12px; border: none; background: #16a34a; color: #fff; cursor: pointer; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div><strong>Preview:</strong> toko.smartchef.my.id/dapur-bu-sari</div>
+    <div class="row-controls">
+      <button class="theme-btn active" data-primary="#0f4c5c" data-soft="#e6f1f4" data-accent="#e36414">
+        <span class="dot" style="background:#0f4c5c"></span>Teal
+      </button>
+      <button class="theme-btn" data-primary="#e36414" data-soft="#fff1e8" data-accent="#0f4c5c">
+        <span class="dot" style="background:#e36414"></span>Oranye
+      </button>
+      <button class="theme-btn" data-primary="#0f766e" data-soft="#e6f7f5" data-accent="#d97706">
+        <span class="dot" style="background:#0f766e"></span>Emerald
+      </button>
+      <button class="theme-btn" data-primary="#1e293b" data-soft="#f1f5f9" data-accent="#e36414">
+        <span class="dot" style="background:#1e293b"></span>Hitam
+      </button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- Kolom 1: Toko Publik -->
+    <section class="panel">
+      <header class="banner">
+        <div class="store-head">
+          <div class="logo">DBS</div>
+          <div>
+            <h1 style="margin:0;font-size:19px;">Dapur Bu Sari</h1>
+            <div class="badges">
+              <span class="badge">Buka & Pre-Order</span>
+              <span class="badge">Katering & Frozen</span>
+              <span class="badge">Bintaro / Tangsel</span>
+            </div>
+          </div>
+        </div>
+        <div class="meta">
+          <span>Jam buka: 07.00–19.00 WIB</span>
+          <span>WA Order: 0812-xxxx-xxxx</span>
+        </div>
+      </header>
+
+      <div class="controls">
+        <input id="searchInput" class="search" type="text" placeholder="Cari menu, paket nasi, atau frozen..." />
+        <div class="cats" id="catList"></div>
+      </div>
+
+      <div class="quota-note">
+        <span>Paket Gratis: <strong>4 / 15 produk</strong> terpakai</span>
+        <span>Checkout langsung ke WA</span>
+      </div>
+
+      <main class="menu-list" id="menuList"></main>
+
+      <footer class="footer">
+        Toko ini dibuat gratis di <a href="https://smartchef.my.id" target="_blank" rel="noreferrer">SmartChef Toko</a> ·
+        Edukasi & resep di <a href="https://chefwarman.my.id" target="_blank" rel="noreferrer">ChefWarman</a>
+      </footer>
+    </section>
+
+    <!-- Kolom 2: Tool Status WA 7 Hari -->
+    <aside class="panel">
+      <div class="tool-body">
+        <div class="tool-head">
+          <h2>Tool Status WA 7 Hari</h2>
+          <span class="pill" id="dayThemeLabel">Senin · Ready</span>
+        </div>
+
+        <div class="days" id="dayList"></div>
+
+        <div id="testiField" class="field" style="margin-top:0;display:none;">
+          <label>Kutipan Testimoni Pembeli (khusus Sabtu)</label>
+          <input id="testiInput" class="input-sm" type="text" value="Ayam suwirnya gurih banget, anak-anak langsung habis 1 box!" />
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="waCanvas" width="1080" height="1920"></canvas>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn-primary" onclick="downloadPoster()">Download PNG (9:16)</button>
+          <button class="btn-outline" onclick="copyCaption()">Copy Caption WA</button>
+        </div>
+
+        <textarea id="captionBox" class="caption-box" aria-label="Caption Status WA"></textarea>
+
+        <div class="hint">
+          Poster otomatis memakai warna tema toko aktif, data katalog, dan <em>watermark</em> tipis <strong>SmartChef Toko</strong>. Aman dari area <em>safe zone</em> Status WA.
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast">Tersalin!</div>
+
+  <button class="cart-bar" id="cartBar" onclick="openCart()">
+    <span id="cartSummary">Keranjang kosong (0 item)</span>
+    <span>Pesan via WA →</span>
+  </button>
+
+  <div class="modal-backdrop" id="cartModal">
+    <div class="modal">
+      <h3 style="margin:0 0 10px;">Ringkasan Pesanan</h3>
+      <div id="cartItems"></div>
+      <div class="field">
+        <label>Nama Pemesan</label>
+        <input id="buyerName" type="text" placeholder="Contoh: Andi" />
+      </div>
+      <div class="field">
+        <label>Metode Pengambilan</label>
+        <select id="deliveryType">
+          <option value="Ambil Sendiri">Ambil Sendiri</option>
+          <option value="Kirim Kurir / Ojek">Kirim Kurir / Ojek</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Alamat / Catatan</label>
+        <input id="buyerNote" type="text" placeholder="Contoh: Blok C2, tanpa pedas" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn-outline" onclick="closeCart()">Tutup</button>
+        <button class="btn-wa" onclick="sendWhatsApp()">Kirim ke WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORE = {
+      name: "Dapur Bu Sari",
+      slug: "toko.smartchef.my.id/dapur-bu-sari",
+      city: "Bintaro / Tangsel",
+      hours: "07.00–19.00 WIB"
+    };
+    const PRODUCTS = [
+      { id: 1, name: "Rice Box Ayam Suwir Kemangi", cat: "Paket Nasi", price: 25000, status: "ready", desc: "Porsi pas makan siang, ayam suwir gurih + lalap." },
+      { id: 2, name: "Nugget Ayam Wortel (500g)", cat: "Frozen", price: 42000, status: "ready", desc: "Tanpa pengawet, cocok untuk stok bekal anak." },
+      { id: 3, name: "Lasagna Beef Panggang (PO)", cat: "Pre-Order", price: 65000, status: "po", desc: "Dipanggang fresh sesuai batch PO H-1." },
+      { id: 4, name: "Es Kopi Susu Gula Aren", cat: "Minuman", price: 18000, status: "sold", desc: "Habis untuk batch hari ini." }
+    ];
+    const CATEGORIES = ["Semua", "Paket Nasi", "Frozen", "Pre-Order", "Minuman"];
+    const DAYS = [
+      { key: "senin", label: "Senin", tag: "Senin · Ready", angle: "Highlight Menu Utama" },
+      { key: "selasa", label: "Selasa", tag: "Selasa · Edukasi", angle: "Solusi Makan Siang & Bekal" },
+      { key: "rabu", label: "Rabu", tag: "Rabu · Katalog", angle: "Daftar Menu Ringkas" },
+      { key: "kamis", label: "Kamis", tag: "Kamis · PO", angle: "Slot Pre-Order Dibuka" },
+      { key: "jumat", label: "Jumat", tag: "Jumat · Weekend", angle: "Paket Akhir Pekan" },
+      { key: "sabtu", label: "Sabtu", tag: "Sabtu · Testimoni", angle: "Kata Pelanggan" },
+      { key: "minggu", label: "Minggu", tag: "Minggu · Info", angle: "Jam Buka & Simpan Link" }
+    ];
+
+    let activePrimary = "#0f4c5c";
+    let activeAccent = "#e36414";
+    let activeCat = "Semua";
+    let activeDay = "senin";
+    const cart = {};
+    const fmt = (n) => "Rp" + n.toLocaleString("id-ID");
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 1800);
+    }
+
+    document.querySelectorAll(".theme-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".theme-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activePrimary = btn.dataset.primary;
+        activeAccent = btn.dataset.accent;
+        document.documentElement.style.setProperty("--primary", activePrimary);
+        document.documentElement.style.setProperty("--primary-soft", btn.dataset.soft);
+        document.documentElement.style.setProperty("--accent", activeAccent);
+        renderPromo();
+      });
+    });
+
+    function renderCats() {
+      document.getElementById("catList").innerHTML = CATEGORIES.map((c) =>
+        `<button class="cat-btn ${c === activeCat ? "active" : ""}" onclick="setCat('${c}')">${c}</button>`
+      ).join("");
+    }
+    function setCat(c) { activeCat = c; renderCats(); renderMenu(); }
+
+    function renderMenu() {
+      const q = document.getElementById("searchInput").value.toLowerCase().trim();
+      const filtered = PRODUCTS.filter((p) =>
+        (activeCat === "Semua" || p.cat === activeCat) &&
+        (!q || p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q))
+      );
+      const tagMap = {
+        ready: `<span class="tag ready">Ready</span>`,
+        po: `<span class="tag po">PO</span>`,
+        sold: `<span class="tag sold">Habis</span>`
+      };
+      document.getElementById("menuList").innerHTML = filtered.map((p) => `
+        <div class="item">
+          <div class="thumb">${p.cat}</div>
+          <div class="item-body">
+            <div class="item-top">
+              <div class="item-title">${p.name}</div>
+              <div class="price">${fmt(p.price)}</div>
+            </div>
+            <p class="desc">${p.desc}</p>
+            <div class="item-foot">
+              ${tagMap[p.status]}
+              <button class="add-btn" ${p.status === "sold" ? "disabled" : ""} onclick="addToCart(${p.id})">+ Keranjang</button>
+            </div>
+          </div>
+        </div>
+      `).join("") || `<p style="text-align:center;color:var(--muted);font-size:13px;">Menu tidak ditemukan.</p>`;
+    }
+
+    function renderDays() {
+      document.getElementById("dayList").innerHTML = DAYS.map((d) =>
+        `<button class="day-btn ${d.key === activeDay ? "active" : ""}" onclick="setDay('${d.key}')">${d.label}</button>`
+      ).join("");
+    }
+    function setDay(key) {
+      activeDay = key;
+      document.getElementById("testiField").style.display = key === "sabtu" ? "block" : "none";
+      renderDays();
+      renderPromo();
+    }
+
+    function buildPromoData() {
+      const readyItem = PRODUCTS.find((p) => p.status === "ready") || PRODUCTS[0];
+      const poItem = PRODUCTS.find((p) => p.status === "po") || PRODUCTS[0];
+      const topItem = [...PRODUCTS].sort((a, b) => b.price - a.price)[0];
+      const testi = document.getElementById("testiInput").value.trim() || "Rasa konsisten dan porsinya pas.";
+
+      const map = {
+        senin: {
+          headline: readyItem.name,
+          sub: `${fmt(readyItem.price)} · Siap kirim hari ini`,
+          caption: `Awali Senin dengan ${readyItem.name} (${fmt(readyItem.price)}). Porsi pas, tinggal pesan lewat katalog:\nhttps://${STORE.slug}`
+        },
+        selasa: {
+          headline: "Masih Bingung Menu Bekal?",
+          sub: `${readyItem.name} siap bantu hari sibukmu`,
+          caption: `Daripada pusing mikirin menu jam makan siang, cek stok ready di ${STORE.name}:\nhttps://${STORE.slug}`
+        },
+        rabu: {
+          headline: "Katalog Ringkas Hari Ini",
+          sub: PRODUCTS.filter((p) => p.status !== "sold").map((p) => `${p.name} (${fmt(p.price)})`).join(" · "),
+          caption: `Pilihan menu aktif di ${STORE.name} hari ini:\n` +
+            PRODUCTS.filter((p) => p.status !== "sold").map((p) => `- ${p.name}: ${fmt(p.price)}`).join("\n") +
+            `\nOrder langsung: https://${STORE.slug}`
+        },
+        kamis: {
+          headline: `PO Dibuka: ${poItem.name}`,
+          sub: `${fmt(poItem.price)} · Slot terbatas`,
+          caption: `Pre-Order ${poItem.name} (${fmt(poItem.price)}) sudah dibuka. Amankan slotmu sebelum penuh:\nhttps://${STORE.slug}`
+        },
+        jumat: {
+          headline: `Paket Weekend: ${topItem.name}`,
+          sub: `${fmt(topItem.price)} · Cocok kumpul keluarga`,
+          caption: `Siapkan menu akhir pekan lebih awal dengan ${topItem.name} (${fmt(topItem.price)}).\nLihat katalog: https://${STORE.slug}`
+        },
+        sabtu: {
+          headline: `"${testi}"`,
+          sub: `Catatan pelanggan ${STORE.name}`,
+          caption: `Terima kasih atas reviewnya 🙏 "${testi}"\nMau coba juga? Cek menu di https://${STORE.slug}`
+        },
+        minggu: {
+          headline: `Buka ${STORE.hours}`,
+          sub: `Area ${STORE.city} · Simpan link toko`,
+          caption: `Simpan link ${STORE.name} buat order minggu depan (${STORE.hours}):\nhttps://${STORE.slug}`
+        }
+      };
+      return map[activeDay];
+    }
+
+    function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 4) {
+      const words = text.split(" ");
+      let line = "";
+      let count = 0;
+      for (let i = 0; i < words.length; i++) {
+        const test = line + words[i] + " ";
+        if (ctx.measureText(test).width > maxWidth && i > 0) {
+          ctx.fillText(line.trim(), x, y);
+          line = words[i] + " ";
+          y += lineHeight;
+          count++;
+          if (count >= maxLines - 1) break;
+        } else {
+          line = test;
+        }
+      }
+      if (line.trim()) ctx.fillText(line.trim(), x, y);
+    }
+
+    function renderPromo() {
+      const dayObj = DAYS.find((d) => d.key === activeDay);
+      const promo = buildPromoData();
+      document.getElementById("dayThemeLabel").textContent = dayObj.tag;
+      document.getElementById("captionBox").value = promo.caption;
+
+      const canvas = document.getElementById("waCanvas");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+
+      // Background
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(0, 0, W, H);
+
+      // Top header band (respecting 14% safe zone)
+      ctx.fillStyle = activePrimary;
+      ctx.fillRect(0, 0, W, 520);
+
+      ctx.fillStyle = "rgba(255,255,255,0.18)";
+      ctx.beginPath();
+      ctx.roundRect(70, 240, 360, 62, 31);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 28px sans-serif";
+      ctx.fillText(dayObj.tag.toUpperCase(), 102, 281);
+
+      ctx.font = "800 58px sans-serif";
+      ctx.fillText(STORE.name, 70, 375);
+
+      ctx.font = "500 30px sans-serif";
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.fillText(`${STORE.city} · ${STORE.hours}`, 70, 435);
+
+      // Main card
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.roundRect(70, 590, W - 140, 690, 44);
+      ctx.fill();
+
+      ctx.fillStyle = activeAccent;
+      ctx.font = "700 30px sans-serif";
+      ctx.fillText(dayObj.angle.toUpperCase(), 120, 675);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "800 62px sans-serif";
+      wrapText(ctx, promo.headline, 120, 770, W - 240, 78, 4);
+
+      ctx.fillStyle = "#475569";
+      ctx.font = "500 34px sans-serif";
+      wrapText(ctx, promo.sub, 120, 1135, W - 240, 48, 3);
+
+      // CTA strip (above 35% bottom safe zone)
+      ctx.fillStyle = activePrimary;
+      ctx.beginPath();
+      ctx.roundRect(70, 1320, W - 140, 110, 28);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 34px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`Order: ${STORE.slug}`, W / 2, 1388);
+      ctx.textAlign = "left";
+
+      // Watermark footer
+      ctx.fillStyle = "#64748b";
+      ctx.font = "600 28px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Dibuat dengan SmartChef Toko · toko.smartchef.my.id", W / 2, H - 150);
+      ctx.textAlign = "left";
+    }
+
+    function downloadPoster() {
+      const link = document.createElement("a");
+      link.download = `status-wa-${activeDay}-dapur-bu-sari.png`;
+      link.href = document.getElementById("waCanvas").toDataURL("image/png");
+      link.click();
+      showToast("Poster PNG diunduh!");
+    }
+
+    function copyCaption() {
+      navigator.clipboard?.writeText(document.getElementById("captionBox").value);
+      showToast("Caption WA disalin!");
+    }
+
+    function addToCart(id) { cart[id] = (cart[id] || 0) + 1; renderCartBar(); }
+    function changeQty(id, d) {
+      const n = (cart[id] || 0) + d;
+      if (n <= 0) delete cart[id]; else cart[id] = n;
+      renderCartBar(); renderCartModal();
+    }
+    function renderCartBar() {
+      let c = 0, t = 0;
+      for (const [id, q] of Object.entries(cart)) {
+        const p = PRODUCTS.find((x) => x.id === Number(id));
+        if (p) { c += q; t += p.price * q; }
+      }
+      document.getElementById("cartSummary").textContent = c ? `${c} item · ${fmt(t)}` : "Keranjang kosong (0 item)";
+    }
+    function openCart() { renderCartModal(); document.getElementById("cartModal").classList.add("open"); }
+    function closeCart() { document.getElementById("cartModal").classList.remove("open"); }
+    function renderCartModal() {
+      const rows = Object.entries(cart).map(([id, q]) => {
+        const p = PRODUCTS.find((x) => x.id === Number(id));
+        return `<div class="cart-row"><div><strong>${p.name}</strong><br><small>${fmt(p.price)} × ${q}</small></div>
+          <div class="qty-ctrl"><button onclick="changeQty(${p.id},-1)">-</button><span>${q}</span><button onclick="changeQty(${p.id},1)">+</button></div></div>`;
+      }).join("");
+      document.getElementById("cartItems").innerHTML = rows || `<p style="color:var(--muted);font-size:13px;">Belum ada menu dipilih.</p>`;
+    }
+    function sendWhatsApp() {
+      const entries = Object.entries(cart);
+      if (!entries.length) return alert("Pilih minimal 1 menu dulu.");
+      let total = 0;
+      const lines = entries.map(([id, q]) => {
+        const p = PRODUCTS.find((x) => x.id === Number(id));
+        total += p.price * q;
+        return `- ${p.name} (${q}x) = ${fmt(p.price * q)}`;
+      });
+      const text = [
+        `Halo ${STORE.name}, saya mau pesan:`,
+        ...lines,
+        `Total: ${fmt(total)}`,
+        `Nama: ${document.getElementById("buyerName").value.trim() || "-"}`,
+        `Metode: ${document.getElementById("deliveryType").value}`,
+        `Catatan: ${document.getElementById("buyerNote").value.trim() || "-"}`
+      ].join("\n");
+      window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+    }
+
+    document.getElementById("searchInput").addEventListener("input", renderMenu);
+    document.getElementById("testiInput").addEventListener("input", renderPromo);
+    renderCats(); renderMenu(); renderDays(); renderPromo(); renderCartBar();
+  </script>
+</body>
+</html>
