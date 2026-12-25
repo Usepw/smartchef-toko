@@ -3,19 +3,26 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Dapur Bu Sari — SmartChef Toko</title>
+<title>Freshmade — SmartChef Toko</title>
 <style>
   :root {
-    --primary: #0f4c5c;
-    --primary-soft: #e6f1f4;
-    --accent: #e36414;
-    --bg: #f4f6f8;
-    --card: #ffffff;
-    --text: #162026;
-    --muted: #5d6b73;
-    --border: #e2e8ec;
-    --wa: #16a34a;
-  }
+  /* Brand utama */
+  --primary: #0F4C5C;          /* Deep Kitchen Teal */
+  --primary-soft: #E6F1F4;     /* turunan lembut Teal untuk latar badge/kartu */
+  --accent: #E36414;           /* Warm Culinary Orange */
+  --success: #10B981;          /* Fresh Emerald */
+
+  /* Netral Light */
+  --bg: #F8FAFC;               /* Clean Slate White */
+  --card: #FFFFFF;             /* Pure White */
+  --text: #0F172A;             /* Charcoal Text */
+  --muted: #475569;            /* Muted Slate */
+  --border: #E2E8EC;
+
+  /* Dark (opsional, untuk modal gelap/canvas) */
+  --dark-bg: #0B1920;          /* Deep Navy Slate */
+  --dark-surface: #132933;     /* Card Surface */
+}
   * { box-sizing: border-box; }
   body {
     margin: 0;
@@ -103,9 +110,9 @@
   .desc { font-size: 12.5px; color: var(--muted); margin: 4px 0 8px; line-height: 1.4; }
   .foot-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
   .tag { font-size: 11px; padding: 2px 8px; border-radius: 6px; font-weight: 600; }
-  .tag.ready { background: #e8f7ee; color: #166534; }
-  .tag.po { background: #fff3e8; color: #9a3412; }
-  .tag.sold { background: #f1f5f9; color: #64748b; }
+  .tag.ready { background: #D1FAES; color: #065F46; }
+  .tag.po { background: #FDE7D7; color: #9a3412; }
+  .tag.sold { background: #E2E8EC; color: #475569; }
   .btn-group { display: flex; gap: 6px; }
   .add-btn, .promo-btn {
     border: none; padding: 6px 10px; border-radius: 10px;
@@ -115,10 +122,10 @@
   .add-btn:disabled { background: #cbd5e1; cursor: not-allowed; }
   .promo-btn { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
   .ticker {
-    background: #101820; color: #fff; padding: 9px 14px; font-size: 12px;
+    background: #0F4C5C; color: #fff; padding: 9px 14px; font-size: 12px;
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
   }
-  .ticker a { color: #fde68a; text-decoration: none; font-weight: 700; }
+  .ticker a { color: #FFFFFF; text-decoration: none; font-weight: 700; }
   .footer {
     background: #f8fafc; border-top: 1px solid var(--border);
     padding: 14px 16px; text-align: center;
@@ -179,7 +186,7 @@
   }
   canvas#waCanvas {
     width: 100%; max-width: 260px; aspect-ratio: 9 / 16;
-    border-radius: 10px; background: #111827;
+    border-radius: 10px; background: #0B1920;
   }
   .actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
   .btn-sec, .btn-primary, .btn-wa {
@@ -776,14 +783,14 @@ async function drawWaPoster() {
 
   const grad = ctx.createLinearGradient(0, 0, 720, 1280);
   grad.addColorStop(0, "#0f4c5c");
-  grad.addColorStop(1, "#111827");
+  grad.addColorStop(1, "#0B1920");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 720, 1280);
 
   ctx.fillStyle = "rgba(255,255,255,0.14)";
   ctx.beginPath(); ctx.roundRect(48, 56, 624, 1060, 32); ctx.fill();
 
-  ctx.fillStyle = "#fde68a";
+  ctx.fillStyle = "#FFFFFF";
   ctx.font = "700 28px sans-serif";
   ctx.fillText(STORE.name.toUpperCase(), 88, 136);
 
