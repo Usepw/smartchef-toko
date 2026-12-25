@@ -108,7 +108,7 @@
   .tag.ready { background: #D1FAE5; color: #065F46; }
   .tag.po { background: #FDE7D7; color: #9A3412; }
   .tag.sold { background: #E2E8EC; color: #475569; }
-  .btn-group { display: flex; gap: 6px; }
+  .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
   .add-btn, .promo-btn {
     border: none; padding: 6px 10px; border-radius: 10px;
     font-size: 12px; font-weight: 600; cursor: pointer;
@@ -182,7 +182,7 @@
     border-radius: 10px; background: var(--dark-surface);
   }
   .actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
-  .btn-sec, .btn-primary, .btn-wa {
+  .btn-sec, .btn-primary, .btn-wa, .btn-accent {
     padding: 10px 12px; border-radius: 12px; font-weight: 700;
     cursor: pointer; font-size: 12.5px;
   }
@@ -199,6 +199,13 @@
     margin-top: 8px; padding: 8px 10px; border-radius: 8px;
     background: #D1FAE5; color: #065F46; font-size: 12px;
   }
+  .check-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 0; font-size: 13px;
+  }
+  .check-row input[type="checkbox"] {
+    width: 18px; height: 18px; accent-color: var(--primary);
+  }
 </style>
 </head>
 <body>
@@ -210,13 +217,13 @@
         <h1 id="storeName" style="margin:0;font-size:20px;">SmartChef Toko</h1>
         <div class="badges">
           <span class="badge" id="storeBadge1">Buka &amp; Pre-Order</span>
-          <span class="badge">QRIS · Transfer · DANA · GoPay · ShopeePay</span>
+          <span class="badge" id="payBadges">Pembayaran</span>
           <span class="badge" id="storeBadge2">Indonesia</span>
         </div>
       </div>
     </div>
     <div class="meta">
-      <span id="storeHours">Jam buka: 07.00–19.00 WIB</span>
+      <span id="storeHours">Jam buka: -</span>
       <span id="storeUrl">toko.smartchef.my.id</span>
     </div>
   </header>
@@ -232,7 +239,7 @@
       <button class="wa-tool-btn" onclick="openWaModal()">Status WA 7 Hari</button>
       <button class="wa-tool-btn hidden" id="sellerAddBtn" onclick="openProductForm()">+ Produk</button>
       <button class="wa-tool-btn hidden" id="sellerSettingsBtn" onclick="openStoreSetup()">Atur Toko</button>
-      <button class="wa-tool-btn hidden" id="sellerPublishBtn" onclick="publishStore()">Publikasikan Toko</button>
+      <button class="wa-tool-btn hidden" id="sellerPublishBtn" onclick="publishStore()">Publikasikan</button>
       <button class="wa-tool-btn hidden" id="sellerLogoutBtn" onclick="logoutSeller()">Keluar</button>
     </div>
   </div>
@@ -281,6 +288,37 @@
     <div class="field"><label>Jam Buka</label><input id="sHours" placeholder="Contoh: 07.00–19.00 WIB" /></div>
     <div class="field"><label>Alamat / Lokasi</label><input id="sAddress" placeholder="Contoh: Tangerang" /></div>
     <div class="field"><label>Nomor WhatsApp</label><input id="sWA" placeholder="62812xxxxxxx" /></div>
+
+    <div class="field">
+      <label>Metode Pembayaran Aktif (minimal 1, tanpa COD)</label>
+      <div class="check-row"><input type="checkbox" id="payQRIS" /> <span>QRIS</span></div>
+      <div class="check-row"><input type="checkbox" id="payBank" /> <span>Transfer Bank</span></div>
+      <div class="check-row"><input type="checkbox" id="payDana" /> <span>DANA</span></div>
+      <div class="check-row"><input type="checkbox" id="payGopay" /> <span>GoPay</span></div>
+      <div class="check-row"><input type="checkbox" id="payShopeePay" /> <span>ShopeePay</span></div>
+    </div>
+
+    <div class="field hidden" id="bankField">
+      <label>Detail Transfer Bank</label>
+      <input id="sBank" placeholder="BCA 1234567890 a.n. Nama" />
+    </div>
+    <div class="field hidden" id="danaField">
+      <label>Nomor DANA</label>
+      <input id="sDana" placeholder="0812xxxx a.n. Nama" />
+    </div>
+    <div class="field hidden" id="gopayField">
+      <label>Nomor GoPay</label>
+      <input id="sGopay" placeholder="0812xxxx a.n. Nama" />
+    </div>
+    <div class="field hidden" id="shopeepayField">
+      <label>Nomor ShopeePay</label>
+      <input id="sShopeePay" placeholder="0812xxxx a.n. Nama" />
+    </div>
+    <div class="field">
+      <label>Catatan Pembayaran</label>
+      <input id="sPayNote" placeholder="Contoh: Kirim bukti bayar di WA" />
+    </div>
+
     <div class="actions">
       <button class="btn-sec" onclick="closeModal('storeSetupModal')">Tutup</button>
       <button class="btn-primary" onclick="saveStoreProfileFromForm()">Simpan Profil</button>
@@ -329,13 +367,7 @@
       </select>
     </div>
     <div class="field"><label>Metode Pembayaran</label>
-      <select id="paymentMethod" onchange="renderPayInfo()">
-        <option value="QRIS">QRIS</option>
-        <option value="Transfer Bank">Transfer Bank</option>
-        <option value="DANA">DANA</option>
-        <option value="GoPay">GoPay</option>
-        <option value="ShopeePay">ShopeePay</option>
-      </select>
+      <select id="paymentMethod" onchange="renderPayInfo()"></select>
     </div>
     <div class="pay-box" id="payInfo"></div>
     <img id="qrPreview" class="qr-preview" alt="QRIS Toko" />
@@ -420,12 +452,13 @@ const STORE = {
   hours: "",
   address: "",
   waNumber: "",
+  enabledPayments: [], // minimal 1 saat simpan
   qrisNote: "Scan QRIS statis toko, bayar nominal pas, lalu kirim bukti di WA.",
   qrisUrl: "",
-  bank: "BCA 1234567890 a.n. Pemilik",
-  dana: "0812-8888-9999 a.n. Pemilik",
-  gopay: "0812-8888-9999 a.n. Pemilik",
-  shopeepay: "0812-8888-9999 a.n. Pemilik",
+  bank: "",
+  dana: "",
+  gopay: "",
+  shopeepay: "",
   paymentNote: "Pesanan diproses setelah bukti pembayaran diterima di chat WhatsApp."
 };
 
@@ -552,6 +585,10 @@ function applyStoreToUI() {
     ? `toko.smartchef.my.id/${STORE.slug}`
     : "toko.smartchef.my.id";
   document.getElementById("storeBadge2").textContent = STORE.address || "Indonesia";
+  const payText = (STORE.enabledPayments && STORE.enabledPayments.length)
+    ? STORE.enabledPayments.join(" · ")
+    : "Pembayaran";
+  document.getElementById("payBadges").textContent = payText;
 }
 
 async function loadStoreProfile() {
@@ -564,6 +601,21 @@ async function loadStoreProfile() {
   }
 }
 
+const PAY_FIELDS = {
+  "Transfer Bank": { checkbox: "payBank", field: "bankField" },
+  "DANA": { checkbox: "payDana", field: "danaField" },
+  "GoPay": { checkbox: "payGopay", field: "gopayField" },
+  "ShopeePay": { checkbox: "payShopeePay", field: "shopeepayField" }
+};
+
+function syncPayFieldsVisibility() {
+  for (const cfg of Object.values(PAY_FIELDS)) {
+    const cb = document.getElementById(cfg.checkbox);
+    const fld = document.getElementById(cfg.field);
+    if (cb && fld) fld.classList.toggle("hidden", !cb.checked);
+  }
+}
+
 function openStoreSetup() {
   document.getElementById("sName").value = STORE.name || "";
   document.getElementById("sInitials").value = STORE.initials || "";
@@ -571,6 +623,17 @@ function openStoreSetup() {
   document.getElementById("sHours").value = STORE.hours || "";
   document.getElementById("sAddress").value = STORE.address || "";
   document.getElementById("sWA").value = STORE.waNumber || "";
+  document.getElementById("payQRIS").checked = (STORE.enabledPayments || []).includes("QRIS");
+  document.getElementById("payBank").checked = (STORE.enabledPayments || []).includes("Transfer Bank");
+  document.getElementById("payDana").checked = (STORE.enabledPayments || []).includes("DANA");
+  document.getElementById("payGopay").checked = (STORE.enabledPayments || []).includes("GoPay");
+  document.getElementById("payShopeePay").checked = (STORE.enabledPayments || []).includes("ShopeePay");
+  document.getElementById("sBank").value = STORE.bank || "";
+  document.getElementById("sDana").value = STORE.dana || "";
+  document.getElementById("sGopay").value = STORE.gopay || "";
+  document.getElementById("sShopeePay").value = STORE.shopeepay || "";
+  document.getElementById("sPayNote").value = STORE.paymentNote || "";
+  syncPayFieldsVisibility();
   document.getElementById("storeSetupModal").classList.add("open");
 }
 
@@ -581,6 +644,38 @@ async function saveStoreProfileFromForm() {
   STORE.hours = document.getElementById("sHours").value.trim();
   STORE.address = document.getElementById("sAddress").value.trim();
   STORE.waNumber = document.getElementById("sWA").value.trim();
+
+  const enabled = [];
+  if (document.getElementById("payQRIS").checked) enabled.push("QRIS");
+  if (document.getElementById("payBank").checked) enabled.push("Transfer Bank");
+  if (document.getElementById("payDana").checked) enabled.push("DANA");
+  if (document.getElementById("payGopay").checked) enabled.push("GoPay");
+  if (document.getElementById("payShopeePay").checked) enabled.push("ShopeePay");
+
+  if (enabled.length === 0) {
+    return alert("Pilih minimal 1 metode pembayaran (tanpa COD).");
+  }
+
+  if (enabled.includes("Transfer Bank") && !document.getElementById("sBank").value.trim()) {
+    return alert("Isi detail rekening Transfer Bank.");
+  }
+  if (enabled.includes("DANA") && !document.getElementById("sDana").value.trim()) {
+    return alert("Isi nomor DANA.");
+  }
+  if (enabled.includes("GoPay") && !document.getElementById("sGopay").value.trim()) {
+    return alert("Isi nomor GoPay.");
+  }
+  if (enabled.includes("ShopeePay") && !document.getElementById("sShopeePay").value.trim()) {
+    return alert("Isi nomor ShopeePay.");
+  }
+
+  STORE.enabledPayments = enabled;
+  STORE.bank = document.getElementById("sBank").value.trim();
+  STORE.dana = document.getElementById("sDana").value.trim();
+  STORE.gopay = document.getElementById("sGopay").value.trim();
+  STORE.shopeepay = document.getElementById("sShopeePay").value.trim();
+  STORE.paymentNote = document.getElementById("sPayNote").value.trim() || STORE.paymentNote;
+
   await saveSettingLocal("storeProfile", STORE);
   applyStoreToUI();
   closeModal("storeSetupModal");
@@ -648,7 +743,7 @@ async function loadQrisLocal() {
 }
 
 /* =========================================================
-   DATA DEMO (FALLBACK MODE PEMBELI / DEMO)
+   DATA DEMO (FALLBACK)
    ========================================================= */
 const DEMO_PRODUCTS = [
   { id: 1, name: "Rice Box Ayam Suwir Kemangi", cat: "Paket Nasi", price: 25000, status: "ready", desc: "Porsi pas makan siang, ayam suwir gurih + lalap." },
@@ -687,7 +782,7 @@ function renderMenu() {
   document.getElementById("menuList").innerHTML = filtered.map(p => {
     const imgHtml = p.imageDataUrl
       ? `<img src="${p.imageDataUrl}" alt="${p.name}" />`
-      : p.cat;
+      : (p.imageUrl ? `<img src="${p.imageUrl}" alt="${p.name}" />` : p.cat);
     const scheduledDays = waSchedule
       .map((s, i) => String(s.productId) === String(p.id) ? i + 1 : null)
       .filter(Boolean);
@@ -730,15 +825,24 @@ function updateCartBar() {
     c ? `${c} item · ${fmt(total)}` : "Keranjang kosong (0 item)";
 }
 
+function renderPaymentOptions() {
+  const sel = document.getElementById("paymentMethod");
+  const active = (STORE.enabledPayments && STORE.enabledPayments.length)
+    ? STORE.enabledPayments
+    : ["QRIS", "Transfer Bank", "DANA", "GoPay", "ShopeePay"];
+  sel.innerHTML = active.map(m => `<option value="${m}">${m}</option>`).join("");
+}
+
 function renderPayInfo() {
   const total = getCartTotal();
-  const m = document.getElementById("paymentMethod").value;
+  const sel = document.getElementById("paymentMethod");
+  const m = sel.value;
   let detail = "";
   if (m === "QRIS") detail = STORE.qrisNote;
-  else if (m === "Transfer Bank") detail = STORE.bank;
-  else if (m === "DANA") detail = STORE.dana;
-  else if (m === "GoPay") detail = STORE.gopay;
-  else if (m === "ShopeePay") detail = STORE.shopeepay;
+  else if (m === "Transfer Bank") detail = STORE.bank || "(rekening belum diisi)";
+  else if (m === "DANA") detail = STORE.dana || "(nomor DANA belum diisi)";
+  else if (m === "GoPay") detail = STORE.gopay || "(nomor GoPay belum diisi)";
+  else if (m === "ShopeePay") detail = STORE.shopeepay || "(nomor ShopeePay belum diisi)";
 
   document.getElementById("payInfo").innerHTML = `
     <div style="margin-bottom:6px;font-size:14px;">
@@ -746,7 +850,7 @@ function renderPayInfo() {
       <span style="color:var(--accent);font-weight:800;">${fmt(total)}</span>
     </div>
     <strong>${m}:</strong> ${detail}<br>
-    <small>${STORE.paymentNote}</small>
+    <small>${STORE.paymentNote || ""}</small>
   `;
   const img = document.getElementById("qrPreview");
   if (m === "QRIS" && STORE.qrisUrl) {
@@ -762,7 +866,9 @@ function renderPayInfo() {
 }
 
 function openCheckoutModal() {
-  renderCartModal(); renderPayInfo();
+  renderPaymentOptions();
+  renderCartModal();
+  renderPayInfo();
   document.getElementById("checkoutModal").classList.add("open");
 }
 function closeModal(id) { document.getElementById(id).classList.remove("open"); }
@@ -1114,7 +1220,6 @@ async function doPublish() {
   body.innerHTML = `<p>Mempublikasikan...</p>`;
 
   try {
-    // Upload foto produk (jika ada) ke R2 via Worker
     const productsWithKeys = [];
     for (const p of PRODUCTS) {
       let imageKey = null;
@@ -1155,6 +1260,12 @@ async function doPublish() {
       hours: STORE.hours,
       address: STORE.address,
       waNumber: STORE.waNumber,
+      enabledPayments: STORE.enabledPayments,
+      bank: STORE.bank,
+      dana: STORE.dana,
+      gopay: STORE.gopay,
+      shopeepay: STORE.shopeepay,
+      paymentNote: STORE.paymentNote,
       products: productsWithKeys
     };
 
@@ -1191,7 +1302,13 @@ async function loadPublicStore(slug) {
       slug: data.slug || slug,
       hours: data.hours || "",
       address: data.address || "",
-      waNumber: data.wa_number || data.waNumber || ""
+      waNumber: data.wa_number || data.waNumber || "",
+      enabledPayments: data.enabled_payments ? JSON.parse(data.enabled_payments) : (data.enabledPayments || []),
+      bank: data.bank || "",
+      dana: data.dana || "",
+      gopay: data.gopay || "",
+      shopeepay: data.shopeepay || "",
+      paymentNote: data.payment_note || data.paymentNote || ""
     });
     PRODUCTS = (data.products || []).map(p => ({
       id: p.id,
@@ -1203,7 +1320,7 @@ async function loadPublicStore(slug) {
       imageUrl: p.imageKey ? `${API_BASE}/media/${p.imageKey}` : (p.image_key ? `${API_BASE}/media/${p.image_key}` : "")
     }));
     applyStoreToUI();
-    renderMenu();
+    renderCats(); renderMenu();
     updateCartBar();
   } catch (err) {
     console.warn("Gagal memuat toko publik:", err);
@@ -1214,11 +1331,15 @@ async function loadPublicStore(slug) {
    INISIALISASI
    ========================================================= */
 async function init() {
+  // Bind checkbox visibility
+  ["payQRIS","payBank","payDana","payGopay","payShopeePay"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("change", syncPayFieldsVisibility);
+  });
+
   if (PUBLIC_SLUG) {
-    // Mode pembeli: fetch toko dari API
     await loadPublicStore(PUBLIC_SLUG);
   } else {
-    // Mode lokal / demo
     const local = await getAllProductsLocal();
     PRODUCTS = local.length ? local : DEMO_PRODUCTS;
     await loadStoreProfile();
