@@ -1,162 +1,1360 @@
-export interface Env {
-  DB: D1Database;
-  MEDIA: R2Bucket;
-  APP_URL?: string;
-  MAIN_SITE_URL?: string;
-  AUTHORITY_URL?: string;
-  DEFAULT_PRODUCT_LIMIT?: string;
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SmartChef Toko — UMKM Kuliner</title>
+<style>
+  :root {
+    /* Brand CWFN / SmartChef */
+    --primary: #0F4C5C;
+    --primary-soft: #E6F1F4;
+    --accent: #E36414;
+    --success: #10B981;
+
+    /* Netral Light */
+    --bg: #F8FAFC;
+    --card: #FFFFFF;
+    --text: #0F172A;
+    --muted: #475569;
+    --border: #E2E8EC;
+
+    /* Dark (opsional, modal/canvas) */
+    --dark-bg: #0B1920;
+    --dark-surface: #132933;
+
+    --wa: #10B981;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .wrap {
+    max-width: 520px; margin: 0 auto 96px;
+    background: var(--card); min-height: 100vh;
+    box-shadow: 0 12px 32px rgba(16,24,32,.08);
+  }
+  .banner {
+    background: linear-gradient(135deg, var(--primary), #1b2832);
+    color: #fff; padding: 20px;
+  }
+  .head { display: flex; gap: 14px; align-items: center; }
+  .logo {
+    width: 56px; height: 56px; border-radius: 16px;
+    background: #fff; color: var(--primary);
+    display: grid; place-items: center;
+    font-weight: 800; font-size: 19px; flex-shrink: 0;
+  }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .badge {
+    font-size: 11px; padding: 3px 8px; border-radius: 999px;
+    background: rgba(255,255,255,.16);
+  }
+  .meta {
+    margin-top: 12px; font-size: 12px; color: rgba(255,255,255,.9);
+    display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .controls { padding: 14px 16px 8px; display: flex; flex-direction: column; gap: 10px; }
+  .search {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+    border-radius: 12px; font-size: 14px; outline: none;
+  }
+  .cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+  .cat-btn {
+    border: 1px solid var(--border); background: #fff; color: var(--text);
+    padding: 6px 12px; border-radius: 999px; font-size: 12.5px;
+    cursor: pointer; white-space: nowrap;
+  }
+  .cat-btn.active {
+    background: var(--primary); color: #fff;
+    border-color: var(--primary); font-weight: 700;
+  }
+  .toolbar-row {
+    margin: 0 16px 10px; display: flex; gap: 8px;
+    align-items: center; justify-content: space-between; flex-wrap: wrap;
+  }
+  .quota {
+    font-size: 11.5px; color: var(--muted);
+    background: var(--primary-soft); padding: 8px 11px;
+    border-radius: 10px; flex: 1; min-width: 200px;
+  }
+  .wa-tool-btn {
+    border: none; background: var(--primary); color: #fff;
+    padding: 9px 12px; border-radius: 10px;
+    font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .list { padding: 4px 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .item {
+    border: 1px solid var(--border); border-radius: 16px;
+    padding: 12px; display: flex; gap: 12px; align-items: flex-start;
+  }
+  .thumb {
+    width: 72px; height: 72px; border-radius: 12px;
+    background: var(--primary-soft); color: var(--primary);
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 11.5px;
+    flex-shrink: 0; text-align: center; padding: 4px; overflow: hidden;
+  }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .item-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .title { font-weight: 700; font-size: 15px; }
+  .price { font-weight: 700; color: var(--primary); font-size: 14px; white-space: nowrap; }
+  .desc { font-size: 12.5px; color: var(--muted); margin: 4px 0 8px; line-height: 1.4; }
+  .foot-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tag { font-size: 11px; padding: 2px 8px; border-radius: 6px; font-weight: 600; }
+  .tag.ready { background: #D1FAE5; color: #065F46; }
+  .tag.po { background: #FDE7D7; color: #9A3412; }
+  .tag.sold { background: #E2E8EC; color: #475569; }
+  .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .add-btn, .promo-btn {
+    border: none; padding: 6px 10px; border-radius: 10px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .add-btn { background: var(--primary); color: #fff; }
+  .add-btn:disabled { background: #cbd5e1; cursor: not-allowed; }
+  .promo-btn { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+  .ticker {
+    background: var(--primary); color: #fff; padding: 9px 14px; font-size: 12px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .ticker a { color: #FFFFFF; text-decoration: none; font-weight: 700; }
+  .footer {
+    background: var(--bg); border-top: 1px solid var(--border);
+    padding: 14px 16px; text-align: center;
+    font-size: 12px; color: var(--muted); line-height: 1.65;
+  }
+  .footer a { color: var(--primary); font-weight: 600; text-decoration: none; }
+  .cart-bar {
+    position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+    width: min(492px, calc(100% - 24px)); background: var(--accent); color: #fff;
+    border-radius: 16px; padding: 12px 16px;
+    display: flex; justify-content: space-between; align-items: center;
+    border: none; font-size: 14px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 10px 24px rgba(0,0,0,.22); z-index: 20;
+  }
+  .backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,.55);
+    display: none; place-items: center; padding: 16px; z-index: 50;
+  }
+  .backdrop.open { display: grid; }
+  .modal {
+    background: #fff; width: 100%; max-width: 460px;
+    border-radius: 18px; padding: 18px;
+    max-height: 90vh; overflow: auto;
+  }
+  .cart-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13.5px;
+  }
+  .total-box {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 8px; padding: 12px; border-radius: 12px;
+    background: var(--primary-soft);
+  }
+  .qty button {
+    width: 26px; height: 26px; border-radius: 8px;
+    border: 1px solid var(--border); background: #fff; cursor: pointer;
+  }
+  .field { margin-top: 10px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 9px 11px;
+    border: 1px solid var(--border); border-radius: 10px; font-size: 13.5px;
+  }
+  .pay-box {
+    margin-top: 10px; padding: 11px 12px; border-radius: 12px;
+    background: var(--primary-soft); font-size: 12.5px; line-height: 1.5;
+  }
+  .qr-preview {
+    margin-top: 8px; width: 100%; max-height: 180px; object-fit: contain;
+    border-radius: 10px; background: #fff;
+    border: 1px solid var(--border); display: none;
+  }
+  .canvas-wrap {
+    margin-top: 10px; background: var(--dark-bg); border-radius: 14px; padding: 10px;
+    display: flex; justify-content: center;
+  }
+  canvas#waCanvas {
+    width: 100%; max-width: 260px; aspect-ratio: 9 / 16;
+    border-radius: 10px; background: var(--dark-surface);
+  }
+  .actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .btn-sec, .btn-primary, .btn-wa, .btn-accent {
+    padding: 10px 12px; border-radius: 12px; font-weight: 700;
+    cursor: pointer; font-size: 12.5px;
+  }
+  .btn-sec { flex: 1; border: 1px solid var(--border); background: #fff; }
+  .btn-primary { flex: 2; border: none; background: var(--primary); color: #fff; }
+  .btn-wa { flex: 2; border: none; background: var(--wa); color: #fff; }
+  .btn-accent { flex: 2; border: none; background: var(--accent); color: #fff; }
+  .status-pill {
+    font-size: 11px; color: var(--primary); background: var(--primary-soft);
+    padding: 3px 8px; border-radius: 999px; margin-left: 6px;
+  }
+  .hidden { display: none !important; }
+  .success-note {
+    margin-top: 8px; padding: 8px 10px; border-radius: 8px;
+    background: #D1FAE5; color: #065F46; font-size: 12px;
+  }
+  .check-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 0; font-size: 13px;
+  }
+  .check-row input[type="checkbox"] {
+    width: 18px; height: 18px; accent-color: var(--primary);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="banner">
+    <div class="head">
+      <div class="logo" id="storeLogo">SC</div>
+      <div>
+        <h1 id="storeName" style="margin:0;font-size:20px;">SmartChef Toko</h1>
+        <div class="badges">
+          <span class="badge" id="storeBadge1">Buka &amp; Pre-Order</span>
+          <span class="badge" id="payBadges">Pembayaran</span>
+          <span class="badge" id="storeBadge2">Indonesia</span>
+        </div>
+      </div>
+    </div>
+    <div class="meta">
+      <span id="storeHours">Jam buka: -</span>
+      <span id="storeUrl">toko.smartchef.my.id</span>
+    </div>
+  </header>
+
+  <div class="controls">
+    <input id="searchInput" class="search" type="text" placeholder="Cari menu, paket nasi, atau frozen..." />
+    <div class="cats" id="catList"></div>
+  </div>
+
+  <div class="toolbar-row">
+    <div class="quota" id="quotaText">Memuat produk...</div>
+    <div class="btn-group">
+      <button class="wa-tool-btn" onclick="openWaModal()">Status WA 7 Hari</button>
+      <button class="wa-tool-btn hidden" id="sellerAddBtn" onclick="openProductForm()">+ Produk</button>
+      <button class="wa-tool-btn hidden" id="sellerSettingsBtn" onclick="openStoreSetup()">Atur Toko</button>
+      <button class="wa-tool-btn hidden" id="sellerPublishBtn" onclick="publishStore()">Publikasikan</button>
+      <button class="wa-tool-btn hidden" id="sellerLogoutBtn" onclick="logoutSeller()">Keluar</button>
+    </div>
+  </div>
+
+  <main class="list" id="menuList"></main>
+
+  <div class="ticker">
+    <span id="ctaText"></span>
+    <a id="ctaLink" href="https://smartchef.my.id/?ref=toko-footer" target="_blank" rel="noreferrer">Coba →</a>
+  </div>
+
+  <footer class="footer">
+    <a href="https://smartchef.my.id/?ref=toko-gratis" target="_blank" rel="noreferrer">Bikin toko WA gratis di SmartChef →</a><br />
+    <a href="https://chefwarman.my.id/?ref=toko-edukasi" target="_blank" rel="noreferrer">Edukasi &amp; resep dapur di ChefWarman →</a>
+  </footer>
+</div>
+
+<button class="cart-bar" id="cartBar" onclick="openCheckoutModal()">
+  <span id="cartSummary">Keranjang kosong (0 item)</span>
+  <span>Checkout WA →</span>
+</button>
+
+<!-- Modal PIN Penjual -->
+<div class="backdrop" id="pinModal">
+  <div class="modal">
+    <h3 style="margin:0 0 10px;">Masuk Mode Penjual</h3>
+    <p style="font-size:12.5px;color:var(--muted);">Masukkan PIN penjual untuk mengelola toko dan membuat materi promosi.</p>
+    <div class="field">
+      <label>PIN</label>
+      <input id="pinInput" type="password" inputmode="numeric" placeholder="PIN" />
+    </div>
+    <div class="actions">
+      <button class="btn-sec" onclick="closeModal('pinModal')">Tutup</button>
+      <button class="btn-primary" onclick="verifyPin()">Masuk</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Atur Toko -->
+<div class="backdrop" id="storeSetupModal">
+  <div class="modal">
+    <h3 style="margin:0 0 10px;">Atur Toko Anda</h3>
+    <div class="field"><label>Nama Toko</label><input id="sName" /></div>
+    <div class="field"><label>Inisial Logo (2–3 huruf)</label><input id="sInitials" maxlength="3" /></div>
+    <div class="field"><label>Slug URL (huruf kecil, tanpa spasi)</label><input id="sSlug" /></div>
+    <div class="field"><label>Jam Buka</label><input id="sHours" placeholder="Contoh: 07.00–19.00 WIB" /></div>
+    <div class="field"><label>Alamat / Lokasi</label><input id="sAddress" placeholder="Contoh: Tangerang" /></div>
+    <div class="field"><label>Nomor WhatsApp</label><input id="sWA" placeholder="62812xxxxxxx" /></div>
+
+    <div class="field">
+      <label>Metode Pembayaran Aktif (minimal 1, tanpa COD)</label>
+      <div class="check-row"><input type="checkbox" id="payQRIS" /> <span>QRIS</span></div>
+      <div class="check-row"><input type="checkbox" id="payBank" /> <span>Transfer Bank</span></div>
+      <div class="check-row"><input type="checkbox" id="payDana" /> <span>DANA</span></div>
+      <div class="check-row"><input type="checkbox" id="payGopay" /> <span>GoPay</span></div>
+      <div class="check-row"><input type="checkbox" id="payShopeePay" /> <span>ShopeePay</span></div>
+    </div>
+
+    <div class="field hidden" id="bankField">
+      <label>Detail Transfer Bank</label>
+      <input id="sBank" placeholder="BCA 1234567890 a.n. Nama" />
+    </div>
+    <div class="field hidden" id="danaField">
+      <label>Nomor DANA</label>
+      <input id="sDana" placeholder="0812xxxx a.n. Nama" />
+    </div>
+    <div class="field hidden" id="gopayField">
+      <label>Nomor GoPay</label>
+      <input id="sGopay" placeholder="0812xxxx a.n. Nama" />
+    </div>
+    <div class="field hidden" id="shopeepayField">
+      <label>Nomor ShopeePay</label>
+      <input id="sShopeePay" placeholder="0812xxxx a.n. Nama" />
+    </div>
+    <div class="field">
+      <label>Catatan Pembayaran</label>
+      <input id="sPayNote" placeholder="Contoh: Kirim bukti bayar di WA" />
+    </div>
+
+    <div class="actions">
+      <button class="btn-sec" onclick="closeModal('storeSetupModal')">Tutup</button>
+      <button class="btn-primary" onclick="saveStoreProfileFromForm()">Simpan Profil</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Tambah Produk -->
+<div class="backdrop" id="productModal">
+  <div class="modal">
+    <h3 style="margin:0 0 10px;">Tambah Produk (maks 15)</h3>
+    <div class="field"><label>Nama Produk</label><input id="pName" /></div>
+    <div class="field"><label>Kategori</label>
+      <select id="pCat">
+        <option>Paket Nasi</option><option>Frozen</option>
+        <option>Pre-Order</option><option>Minuman</option>
+      </select>
+    </div>
+    <div class="field"><label>Harga (Rp)</label><input id="pPrice" type="number" /></div>
+    <div class="field"><label>Status</label>
+      <select id="pStatus">
+        <option value="ready">Ready</option>
+        <option value="po">Pre-Order</option>
+        <option value="sold">Habis</option>
+      </select>
+    </div>
+    <div class="field"><label>Deskripsi</label><input id="pDesc" /></div>
+    <div class="field"><label>Foto Produk (disimpan lokal di HP)</label><input id="pImage" type="file" accept="image/*" /></div>
+    <div class="actions">
+      <button class="btn-sec" onclick="closeModal('productModal')">Tutup</button>
+      <button class="btn-primary" onclick="saveProductFromForm()">Simpan Produk</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Checkout -->
+<div class="backdrop" id="checkoutModal">
+  <div class="modal">
+    <h3 style="margin:0 0 10px;">Checkout Pesanan</h3>
+    <div id="cartItems"></div>
+    <div class="field"><label>Nama Pemesan</label><input id="buyerName" type="text" placeholder="Contoh: Andi" /></div>
+    <div class="field"><label>Pengambilan</label>
+      <select id="deliveryType">
+        <option value="Ambil Sendiri">Ambil Sendiri</option>
+        <option value="Kirim Kurir / Ojek">Kirim Kurir / Ojek</option>
+      </select>
+    </div>
+    <div class="field"><label>Metode Pembayaran</label>
+      <select id="paymentMethod" onchange="renderPayInfo()"></select>
+    </div>
+    <div class="pay-box" id="payInfo"></div>
+    <img id="qrPreview" class="qr-preview" alt="QRIS Toko" />
+    <div class="field hidden" id="qrisUploadField">
+      <label>Upload Gambar QRIS Toko (disimpan lokal di HP)</label>
+      <input id="qrisFile" type="file" accept="image/*" onchange="saveQrisLocal(this)" />
+    </div>
+    <div class="field"><label>Alamat / Catatan</label><input id="buyerNote" type="text" placeholder="Contoh: Blok C2, tanpa pedas" /></div>
+    <div class="actions">
+      <button class="btn-sec" onclick="closeModal('checkoutModal')">Tutup</button>
+      <button class="btn-wa" onclick="sendWA()">Kirim ke WhatsApp</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Status WA 7 Hari -->
+<div class="backdrop" id="waModal">
+  <div class="modal">
+    <h3 style="margin:0 0 8px;">Generator Status WA (9:16)</h3>
+    <div class="field"><label>Pilih Hari (1–7)</label>
+      <select id="waDay" onchange="syncWaModalUI(); drawWaPoster();">
+        <option value="0">Hari 1 — Promo Menu Harian</option>
+        <option value="1">Hari 2 — Best Seller &amp; Testimoni</option>
+        <option value="2">Hari 3 — Slot PO Terbatas</option>
+        <option value="3">Hari 4 — Stok Frozen / Bekal</option>
+        <option value="4">Hari 5 — Paket Hemat Makan Siang</option>
+        <option value="5">Hari 6 — Weekend Family Pack</option>
+        <option value="6">Hari 7 — Reminder Minggu Depan</option>
+      </select>
+    </div>
+    <div class="field"><label>Produk untuk hari ini</label>
+      <select id="waProduct" onchange="onWaProductChange()"></select>
+    </div>
+    <div class="field"><label>CTA Running Text (Auto / Override)</label>
+      <select id="ctaMode" onchange="syncTicker(); drawWaPoster();">
+        <option value="auto">Rotasi Otomatis per Hari</option>
+        <option value="manual">Override Manual</option>
+      </select>
+    </div>
+    <div class="field"><label>Teks CTA Manual</label>
+      <input id="manualCta" type="text" value="Punya usaha kuliner? Bikin toko WA gratis di smartchef.my.id" oninput="syncTicker(); drawWaPoster();" />
+    </div>
+    <div class="canvas-wrap"><canvas id="waCanvas" width="720" height="1280"></canvas></div>
+    <div class="actions">
+      <button class="btn-sec" onclick="applyProductToAllDays()">Pakai di 7 Hari</button>
+      <button class="btn-sec" onclick="autoFillSchedule()">Isi Otomatis</button>
+    </div>
+    <div class="actions">
+      <button class="btn-sec" onclick="closeModal('waModal')">Tutup</button>
+      <button class="btn-primary" onclick="downloadWaPoster()">Download PNG</button>
+      <button class="btn-wa" onclick="shareWaPoster()">Bagikan ke Status WA</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Publikasi -->
+<div class="backdrop" id="publishModal">
+  <div class="modal">
+    <h3 style="margin:0 0 10px;">Publikasikan Toko</h3>
+    <div id="publishBody" style="font-size:13px;color:var(--muted);"></div>
+    <div class="actions">
+      <button class="btn-sec" onclick="closeModal('publishModal')">Tutup</button>
+      <button class="btn-primary" onclick="doPublish()">Mulai Publikasi</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   KONFIGURASI API & BRAND
+   ========================================================= */
+const API_BASE = "https://toko.smartchef.my.id";
+const MASTER_PIN = "1234";
+const MAX_FREE_PRODUCTS = 15;
+const DB_NAME = "smartchef_toko_local";
+const DB_VER = 3;
+
+const STORE = {
+  name: "",
+  initials: "",
+  slug: "",
+  hours: "",
+  address: "",
+  waNumber: "",
+  enabledPayments: [], // minimal 1 saat simpan
+  qrisNote: "Scan QRIS statis toko, bayar nominal pas, lalu kirim bukti di WA.",
+  qrisUrl: "",
+  bank: "",
+  dana: "",
+  gopay: "",
+  shopeepay: "",
+  paymentNote: "Pesanan diproses setelah bukti pembayaran diterima di chat WhatsApp."
+};
+
+const WA_DAYS = [
+  { head: "MENU HARI INI READY", sub: "Pesan sebelum jam 11.00 WIB", cta: "Klaim toko WA UMKM di smartchef.my.id" },
+  { head: "PALING SERING DI-REPEAT", sub: "Menu favorit pelanggan setia", cta: "Tips & standar dapur di chefwarman.my.id" },
+  { head: "SLOT PRE-ORDER DIBUKA", sub: "Batch terbatas, langsung amankan kuota", cta: "Buat katalog WA gratis di smartchef.my.id" },
+  { head: "STOK KULKAS ANTI RIBET", sub: "Frozen homemade siap goreng/kukus", cta: "Edukasi F&B praktis di chefwarman.my.id" },
+  { head: "MAKAN SIANG TIM KANTOR", sub: "Bisa request catatan tanpa pedas", cta: "Checkout WA + QRIS/DANA di smartchef.my.id" },
+  { head: "TEMAN KUMPUL KELUARGA", sub: "Order via WA, konfirmasi cepat", cta: "Bangun lead magnet F&B di smartchef.my.id" },
+  { head: "SIAPKAN MENU PEKAN DEPAN", sub: "Simpan kontak & jadwalkan PO", cta: "Gabung ekosistem SmartChef & ChefWarman" }
+];
+
+const CATEGORIES = ["Semua", "Paket Nasi", "Frozen", "Pre-Order", "Minuman"];
+let activeCat = "Semua";
+let PRODUCTS = [];
+const cart = {};
+let waSchedule = Array.from({ length: 7 }, (_, i) => ({
+  productId: null,
+  headline: WA_DAYS[i].head,
+  subtext: WA_DAYS[i].sub,
+  cta: WA_DAYS[i].cta
+}));
+
+const IS_SELLER_PARAM = new URLSearchParams(location.search).has("seller");
+const PUBLIC_SLUG = new URLSearchParams(location.search).get("toko");
+let IS_SELLER = false;
+
+const fmt = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
+
+/* =========================================================
+   INDEXEDDB
+   ========================================================= */
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains("products")) db.createObjectStore("products", { keyPath: "id" });
+      if (!db.objectStoreNames.contains("wa_schedule")) db.createObjectStore("wa_schedule", { keyPath: "dayIndex" });
+      if (!db.objectStoreNames.contains("settings")) db.createObjectStore("settings", { keyPath: "key" });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
 }
 
-export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    const url = new URL(request.url);
-    const path = url.pathname;
+async function getAllProductsLocal() {
+  const db = await openDB();
+  return new Promise((resolve) => {
+    const tx = db.transaction("products", "readonly");
+    const req = tx.objectStore("products").getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => resolve([]);
+  });
+}
 
-    const corsHeaders = {
-      "access-control-allow-origin": "*",
-      "access-control-allow-methods": "GET,POST,OPTIONS",
-      "access-control-allow-headers": "content-type"
+async function saveProductLocal(prod) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("products", "readwrite");
+    tx.objectStore("products").put(prod);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function saveScheduleLocal() {
+  const db = await openDB();
+  const tx = db.transaction("wa_schedule", "readwrite");
+  waSchedule.forEach((slot, i) => tx.objectStore("wa_schedule").put({ dayIndex: i, ...slot }));
+  return new Promise((resolve) => { tx.oncomplete = () => resolve(); });
+}
+
+async function loadScheduleLocal() {
+  const db = await openDB();
+  return new Promise((resolve) => {
+    const tx = db.transaction("wa_schedule", "readonly");
+    const req = tx.objectStore("wa_schedule").getAll();
+    req.onsuccess = () => {
+      const rows = req.result || [];
+      rows.forEach(r => {
+        if (r.dayIndex >= 0 && r.dayIndex < 7) {
+          waSchedule[r.dayIndex] = {
+            productId: r.productId ?? null,
+            headline: r.headline || WA_DAYS[r.dayIndex].head,
+            subtext: r.subtext || WA_DAYS[r.dayIndex].sub,
+            cta: r.cta || WA_DAYS[r.dayIndex].cta
+          };
+        }
+      });
+      resolve();
     };
+    req.onerror = () => resolve();
+  });
+}
 
-    if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: corsHeaders });
+async function saveSettingLocal(key, value) {
+  const db = await openDB();
+  const tx = db.transaction("settings", "readwrite");
+  tx.objectStore("settings").put({ key, value });
+  return new Promise((resolve) => { tx.oncomplete = () => resolve(); });
+}
+
+async function getSettingLocal(key) {
+  const db = await openDB();
+  return new Promise((resolve) => {
+    const tx = db.transaction("settings", "readonly");
+    const req = tx.objectStore("settings").get(key);
+    req.onsuccess = () => resolve(req.result ? req.result.value : null);
+    req.onerror = () => resolve(null);
+  });
+}
+
+/* =========================================================
+   PROFIL TOKO
+   ========================================================= */
+function applyStoreToUI() {
+  document.getElementById("storeName").textContent = STORE.name || "SmartChef Toko";
+  document.getElementById("storeLogo").textContent = STORE.initials || "SC";
+  document.title = `${STORE.name || "SmartChef Toko"} — SmartChef Toko`;
+  document.getElementById("storeHours").textContent = STORE.hours ? `Jam buka: ${STORE.hours}` : "Jam buka: -";
+  document.getElementById("storeUrl").textContent = STORE.slug
+    ? `toko.smartchef.my.id/${STORE.slug}`
+    : "toko.smartchef.my.id";
+  document.getElementById("storeBadge2").textContent = STORE.address || "Indonesia";
+  const payText = (STORE.enabledPayments && STORE.enabledPayments.length)
+    ? STORE.enabledPayments.join(" · ")
+    : "Pembayaran";
+  document.getElementById("payBadges").textContent = payText;
+}
+
+async function loadStoreProfile() {
+  const saved = await getSettingLocal("storeProfile");
+  if (saved) {
+    Object.assign(STORE, saved);
+    applyStoreToUI();
+  } else if (IS_SELLER) {
+    document.getElementById("storeSetupModal").classList.add("open");
+  }
+}
+
+const PAY_FIELDS = {
+  "Transfer Bank": { checkbox: "payBank", field: "bankField" },
+  "DANA": { checkbox: "payDana", field: "danaField" },
+  "GoPay": { checkbox: "payGopay", field: "gopayField" },
+  "ShopeePay": { checkbox: "payShopeePay", field: "shopeepayField" }
+};
+
+function syncPayFieldsVisibility() {
+  for (const cfg of Object.values(PAY_FIELDS)) {
+    const cb = document.getElementById(cfg.checkbox);
+    const fld = document.getElementById(cfg.field);
+    if (cb && fld) fld.classList.toggle("hidden", !cb.checked);
+  }
+}
+
+function openStoreSetup() {
+  document.getElementById("sName").value = STORE.name || "";
+  document.getElementById("sInitials").value = STORE.initials || "";
+  document.getElementById("sSlug").value = STORE.slug || "";
+  document.getElementById("sHours").value = STORE.hours || "";
+  document.getElementById("sAddress").value = STORE.address || "";
+  document.getElementById("sWA").value = STORE.waNumber || "";
+  document.getElementById("payQRIS").checked = (STORE.enabledPayments || []).includes("QRIS");
+  document.getElementById("payBank").checked = (STORE.enabledPayments || []).includes("Transfer Bank");
+  document.getElementById("payDana").checked = (STORE.enabledPayments || []).includes("DANA");
+  document.getElementById("payGopay").checked = (STORE.enabledPayments || []).includes("GoPay");
+  document.getElementById("payShopeePay").checked = (STORE.enabledPayments || []).includes("ShopeePay");
+  document.getElementById("sBank").value = STORE.bank || "";
+  document.getElementById("sDana").value = STORE.dana || "";
+  document.getElementById("sGopay").value = STORE.gopay || "";
+  document.getElementById("sShopeePay").value = STORE.shopeepay || "";
+  document.getElementById("sPayNote").value = STORE.paymentNote || "";
+  syncPayFieldsVisibility();
+  document.getElementById("storeSetupModal").classList.add("open");
+}
+
+async function saveStoreProfileFromForm() {
+  STORE.name = document.getElementById("sName").value.trim();
+  STORE.initials = (document.getElementById("sInitials").value.trim() || STORE.name.slice(0, 2)).toUpperCase();
+  STORE.slug = document.getElementById("sSlug").value.trim().toLowerCase().replace(/\s+/g, "-");
+  STORE.hours = document.getElementById("sHours").value.trim();
+  STORE.address = document.getElementById("sAddress").value.trim();
+  STORE.waNumber = document.getElementById("sWA").value.trim();
+
+  const enabled = [];
+  if (document.getElementById("payQRIS").checked) enabled.push("QRIS");
+  if (document.getElementById("payBank").checked) enabled.push("Transfer Bank");
+  if (document.getElementById("payDana").checked) enabled.push("DANA");
+  if (document.getElementById("payGopay").checked) enabled.push("GoPay");
+  if (document.getElementById("payShopeePay").checked) enabled.push("ShopeePay");
+
+  if (enabled.length === 0) {
+    return alert("Pilih minimal 1 metode pembayaran (tanpa COD).");
+  }
+
+  if (enabled.includes("Transfer Bank") && !document.getElementById("sBank").value.trim()) {
+    return alert("Isi detail rekening Transfer Bank.");
+  }
+  if (enabled.includes("DANA") && !document.getElementById("sDana").value.trim()) {
+    return alert("Isi nomor DANA.");
+  }
+  if (enabled.includes("GoPay") && !document.getElementById("sGopay").value.trim()) {
+    return alert("Isi nomor GoPay.");
+  }
+  if (enabled.includes("ShopeePay") && !document.getElementById("sShopeePay").value.trim()) {
+    return alert("Isi nomor ShopeePay.");
+  }
+
+  STORE.enabledPayments = enabled;
+  STORE.bank = document.getElementById("sBank").value.trim();
+  STORE.dana = document.getElementById("sDana").value.trim();
+  STORE.gopay = document.getElementById("sGopay").value.trim();
+  STORE.shopeepay = document.getElementById("sShopeePay").value.trim();
+  STORE.paymentNote = document.getElementById("sPayNote").value.trim() || STORE.paymentNote;
+
+  await saveSettingLocal("storeProfile", STORE);
+  applyStoreToUI();
+  closeModal("storeSetupModal");
+}
+
+/* =========================================================
+   PIN PENJUAL
+   ========================================================= */
+function requestSellerAccess() {
+  const savedPin = sessionStorage.getItem("sellerUnlocked");
+  if (savedPin === "1") {
+    IS_SELLER = true;
+    showSellerControls();
+    return;
+  }
+  document.getElementById("pinModal").classList.add("open");
+}
+
+function verifyPin() {
+  const val = document.getElementById("pinInput").value.trim();
+  if (val !== MASTER_PIN) {
+    alert("PIN salah.");
+    return;
+  }
+  sessionStorage.setItem("sellerUnlocked", "1");
+  IS_SELLER = true;
+  closeModal("pinModal");
+  showSellerControls();
+  if (!STORE.name) document.getElementById("storeSetupModal").classList.add("open");
+}
+
+function showSellerControls() {
+  document.getElementById("sellerAddBtn").classList.remove("hidden");
+  document.getElementById("sellerSettingsBtn").classList.remove("hidden");
+  document.getElementById("sellerPublishBtn").classList.remove("hidden");
+  document.getElementById("sellerLogoutBtn").classList.remove("hidden");
+  renderMenu();
+}
+
+function logoutSeller() {
+  sessionStorage.removeItem("sellerUnlocked");
+  IS_SELLER = false;
+  document.getElementById("sellerAddBtn").classList.add("hidden");
+  document.getElementById("sellerSettingsBtn").classList.add("hidden");
+  document.getElementById("sellerPublishBtn").classList.add("hidden");
+  document.getElementById("sellerLogoutBtn").classList.add("hidden");
+  renderMenu();
+}
+
+/* =========================================================
+   QRIS LOKAL
+   ========================================================= */
+async function saveQrisLocal(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const dataUrl = await resizeImageFile(file, 1000);
+  await saveSettingLocal("qrisImage", dataUrl);
+  STORE.qrisUrl = dataUrl;
+  renderPayInfo();
+}
+
+async function loadQrisLocal() {
+  const dataUrl = await getSettingLocal("qrisImage");
+  if (dataUrl) STORE.qrisUrl = dataUrl;
+}
+
+/* =========================================================
+   DATA DEMO (FALLBACK)
+   ========================================================= */
+const DEMO_PRODUCTS = [
+  { id: 1, name: "Rice Box Ayam Suwir Kemangi", cat: "Paket Nasi", price: 25000, status: "ready", desc: "Porsi pas makan siang, ayam suwir gurih + lalap." },
+  { id: 2, name: "Nugget Ayam Wortel (500g)", cat: "Frozen", price: 42000, status: "ready", desc: "Tanpa pengawet, cocok untuk stok bekal anak." },
+  { id: 3, name: "Lasagna Beef Panggang (PO)", cat: "Pre-Order", price: 65000, status: "po", desc: "Dipanggang fresh sesuai batch PO H-1." }
+];
+
+/* =========================================================
+   RENDER UI
+   ========================================================= */
+function getCartTotal() {
+  return Object.entries(cart).reduce((sum, [id, q]) => {
+    const p = PRODUCTS.find(x => String(x.id) === String(id));
+    return p ? sum + Number(p.price) * q : sum;
+  }, 0);
+}
+
+function renderCats() {
+  document.getElementById("catList").innerHTML = CATEGORIES.map(c =>
+    `<button class="cat-btn ${c === activeCat ? "active" : ""}" onclick="setCat('${c}')">${c}</button>`
+  ).join("");
+}
+function setCat(c) { activeCat = c; renderCats(); renderMenu(); }
+
+function renderMenu() {
+  const q = document.getElementById("searchInput").value.toLowerCase().trim();
+  const filtered = PRODUCTS.filter(p =>
+    (activeCat === "Semua" || p.cat === activeCat) &&
+    (!q || p.name.toLowerCase().includes(q) || (p.desc || "").toLowerCase().includes(q))
+  );
+  const tagMap = {
+    ready: `<span class="tag ready">Ready</span>`,
+    po: `<span class="tag po">PO</span>`,
+    sold: `<span class="tag sold">Habis</span>`
+  };
+  document.getElementById("menuList").innerHTML = filtered.map(p => {
+    const imgHtml = p.imageDataUrl
+      ? `<img src="${p.imageDataUrl}" alt="${p.name}" />`
+      : (p.imageUrl ? `<img src="${p.imageUrl}" alt="${p.name}" />` : p.cat);
+    const scheduledDays = waSchedule
+      .map((s, i) => String(s.productId) === String(p.id) ? i + 1 : null)
+      .filter(Boolean);
+    const pill = scheduledDays.length
+      ? `<span class="status-pill">SW Hari ${scheduledDays.join(",")}</span>`
+      : "";
+    return `
+    <div class="item">
+      <div class="thumb">${imgHtml}</div>
+      <div style="flex:1;min-width:0;">
+        <div class="item-top">
+          <div class="title">${p.name} ${pill}</div>
+          <div class="price">${fmt(p.price)}</div>
+        </div>
+        <p class="desc">${p.desc || ""}</p>
+        <div class="foot-row">
+          ${tagMap[p.status] || ""}
+          <div class="btn-group">
+            ${IS_SELLER ? `<button class="promo-btn" onclick="openWaForProduct('${p.id}')">📣 Promosikan</button>` : ""}
+            <button class="add-btn" ${p.status === "sold" ? "disabled" : ""} onclick="addItem('${p.id}')">+ Keranjang</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+  document.getElementById("quotaText").innerHTML =
+    `Paket Gratis: <strong>${PRODUCTS.length} / ${MAX_FREE_PRODUCTS} produk</strong> · Bukti bayar dikirim ke WA`;
+}
+
+function addItem(id) { cart[id] = (cart[id] || 0) + 1; updateCartBar(); }
+function changeQty(id, d) {
+  const n = (cart[id] || 0) + d;
+  if (n <= 0) delete cart[id]; else cart[id] = n;
+  updateCartBar(); renderCartModal();
+}
+function updateCartBar() {
+  let c = 0; for (const q of Object.values(cart)) c += q;
+  const total = getCartTotal();
+  document.getElementById("cartSummary").textContent =
+    c ? `${c} item · ${fmt(total)}` : "Keranjang kosong (0 item)";
+}
+
+function renderPaymentOptions() {
+  const sel = document.getElementById("paymentMethod");
+  const active = (STORE.enabledPayments && STORE.enabledPayments.length)
+    ? STORE.enabledPayments
+    : ["QRIS", "Transfer Bank", "DANA", "GoPay", "ShopeePay"];
+  sel.innerHTML = active.map(m => `<option value="${m}">${m}</option>`).join("");
+}
+
+function renderPayInfo() {
+  const total = getCartTotal();
+  const sel = document.getElementById("paymentMethod");
+  const m = sel.value;
+  let detail = "";
+  if (m === "QRIS") detail = STORE.qrisNote;
+  else if (m === "Transfer Bank") detail = STORE.bank || "(rekening belum diisi)";
+  else if (m === "DANA") detail = STORE.dana || "(nomor DANA belum diisi)";
+  else if (m === "GoPay") detail = STORE.gopay || "(nomor GoPay belum diisi)";
+  else if (m === "ShopeePay") detail = STORE.shopeepay || "(nomor ShopeePay belum diisi)";
+
+  document.getElementById("payInfo").innerHTML = `
+    <div style="margin-bottom:6px;font-size:14px;">
+      <strong>Bayar pas:</strong>
+      <span style="color:var(--accent);font-weight:800;">${fmt(total)}</span>
+    </div>
+    <strong>${m}:</strong> ${detail}<br>
+    <small>${STORE.paymentNote || ""}</small>
+  `;
+  const img = document.getElementById("qrPreview");
+  if (m === "QRIS" && STORE.qrisUrl) {
+    img.src = STORE.qrisUrl;
+    img.style.display = "block";
+  } else {
+    img.style.display = "none";
+  }
+  const uploadField = document.getElementById("qrisUploadField");
+  if (uploadField) {
+    uploadField.classList.toggle("hidden", !(IS_SELLER && m === "QRIS"));
+  }
+}
+
+function openCheckoutModal() {
+  renderPaymentOptions();
+  renderCartModal();
+  renderPayInfo();
+  document.getElementById("checkoutModal").classList.add("open");
+}
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+function renderCartModal() {
+  const entries = Object.entries(cart);
+  if (!entries.length) {
+    document.getElementById("cartItems").innerHTML =
+      `<p style="color:var(--muted);font-size:13px;">Pilih menu dulu.</p>`;
+    renderPayInfo(); return;
+  }
+  let total = 0;
+  const rows = entries.map(([id, q]) => {
+    const p = PRODUCTS.find(x => String(x.id) === String(id));
+    const sub = Number(p.price) * q; total += sub;
+    return `<div class="cart-row">
+      <div><strong>${p.name}</strong><br><small>${fmt(p.price)} × ${q} = ${fmt(sub)}</small></div>
+      <div class="qty">
+        <button onclick="changeQty('${p.id}',-1)">-</button><span>${q}</span><button onclick="changeQty('${p.id}',1)">+</button>
+      </div>
+    </div>`;
+  }).join("");
+  const totalBox = `
+    <div class="total-box">
+      <strong style="font-size:15px;">Total Pembayaran</strong>
+      <strong style="font-size:17px;color:var(--primary);">${fmt(total)}</strong>
+    </div>`;
+  document.getElementById("cartItems").innerHTML = rows + totalBox;
+  renderPayInfo();
+}
+
+function sendWA() {
+  const entries = Object.entries(cart);
+  if (!entries.length) return alert("Pilih minimal 1 menu dulu.");
+  const total = getCartTotal();
+  const lines = entries.map(([id, q]) => {
+    const p = PRODUCTS.find(x => String(x.id) === String(id));
+    return `- ${p.name} (${q}x) = ${fmt(Number(p.price) * q)}`;
+  });
+  const method = document.getElementById("paymentMethod").value;
+  const waTarget = STORE.waNumber ? STORE.waNumber.replace(/\D/g, "") : "";
+  const text = [
+    `Halo ${STORE.name || "Toko"}, saya mau pesan:`,
+    ...lines,
+    `Total Pembayaran: ${fmt(total)}`,
+    `Pembayaran: ${method}`,
+    `Nama: ${document.getElementById("buyerName").value.trim() || "-"}`,
+    `Pengambilan: ${document.getElementById("deliveryType").value}`,
+    `Catatan: ${document.getElementById("buyerNote").value.trim() || "-"}`,
+    `Saya akan kirim bukti bayar di chat ini.`
+  ].join("\n");
+  const url = waTarget
+    ? `https://wa.me/${waTarget}?text=${encodeURIComponent(text)}`
+    : `https://wa.me/?text=${encodeURIComponent(text)}`;
+  window.open(url, "_blank");
+}
+
+/* =========================================================
+   JADWAL STATUS WA 7 HARI
+   ========================================================= */
+function getActiveCta() {
+  const mode = document.getElementById("ctaMode").value;
+  if (mode === "manual") {
+    return document.getElementById("manualCta").value.trim() || "smartchef.my.id";
+  }
+  const dayIdx = Number(document.getElementById("waDay").value || 0);
+  return WA_DAYS[dayIdx].cta;
+}
+function syncTicker() {
+  document.getElementById("ctaText").textContent = getActiveCta();
+}
+
+function openWaModal() {
+  document.getElementById("waModal").classList.add("open");
+  syncWaModalUI(); drawWaPoster();
+}
+
+function openWaForProduct(productId) {
+  let target = waSchedule.findIndex(s => !s.productId);
+  if (target < 0) target = Number(document.getElementById("waDay").value || 0);
+  waSchedule[target].productId = productId;
+  saveScheduleLocal();
+
+  document.getElementById("waDay").value = String(target);
+  document.getElementById("waModal").classList.add("open");
+  syncWaModalUI(); drawWaPoster(); renderMenu();
+}
+
+function syncWaModalUI() {
+  const dayIdx = Number(document.getElementById("waDay").value || 0);
+  const slot = waSchedule[dayIdx];
+  const sel = document.getElementById("waProduct");
+  sel.innerHTML = `<option value="">— Kosong / Custom —</option>` +
+    PRODUCTS.map(p =>
+      `<option value="${p.id}" ${String(slot.productId) === String(p.id) ? "selected" : ""}>${p.name}</option>`
+    ).join("");
+}
+
+function onWaProductChange() {
+  const dayIdx = Number(document.getElementById("waDay").value || 0);
+  const val = document.getElementById("waProduct").value;
+  waSchedule[dayIdx].productId = val || null;
+  saveScheduleLocal(); renderMenu(); drawWaPoster();
+}
+
+function applyProductToAllDays() {
+  const dayIdx = Number(document.getElementById("waDay").value || 0);
+  const pid = waSchedule[dayIdx].productId;
+  if (!pid) return alert("Pilih produk dulu.");
+  waSchedule = waSchedule.map(s => ({ ...s, productId: pid }));
+  saveScheduleLocal(); renderMenu(); drawWaPoster();
+}
+
+function autoFillSchedule() {
+  const ready = PRODUCTS.filter(p => p.status !== "sold");
+  if (!ready.length) return;
+  waSchedule = waSchedule.map((s, i) => ({
+    ...s,
+    productId: s.productId || ready[i % ready.length].id
+  }));
+  saveScheduleLocal(); renderMenu(); syncWaModalUI(); drawWaPoster();
+}
+
+/* =========================================================
+   CANVAS POSTER 9:16
+   ========================================================= */
+function loadImage(url) {
+  return new Promise(resolve => {
+    if (!url) return resolve(null);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
+function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+  const words = String(text || "").split(" ");
+  let line = "", yy = y;
+  for (const w of words) {
+    const test = line ? line + " " + w : w;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      ctx.fillText(line, x, yy); line = w; yy += lineHeight;
+    } else line = test;
+  }
+  if (line) ctx.fillText(line, x, yy);
+}
+
+async function drawWaPoster() {
+  const canvas = document.getElementById("waCanvas");
+  const ctx = canvas.getContext("2d");
+  const dayIdx = Number(document.getElementById("waDay").value || 0);
+  const slot = waSchedule[dayIdx];
+  const product = slot.productId
+    ? PRODUCTS.find(p => String(p.id) === String(slot.productId))
+    : null;
+
+  const grad = ctx.createLinearGradient(0, 0, 720, 1280);
+  grad.addColorStop(0, "#0F4C5C");
+  grad.addColorStop(1, "#0B1920");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 720, 1280);
+
+  ctx.fillStyle = "rgba(255,255,255,0.14)";
+  ctx.beginPath(); ctx.roundRect(48, 56, 624, 1060, 32); ctx.fill();
+
+  ctx.fillStyle = "#FDE68A";
+  ctx.font = "700 28px sans-serif";
+  ctx.fillText((STORE.name || "TOKO").toUpperCase(), 88, 136);
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "800 48px sans-serif";
+  ctx.fillText(slot.headline, 88, 220);
+
+  ctx.fillStyle = "#E2E8F0";
+  ctx.font = "500 28px sans-serif";
+  ctx.fillText(slot.subtext, 88, 275);
+
+  if (product) {
+    const img = await loadImage(product.imageDataUrl || product.imageUrl);
+    const boxX = 88, boxY = 330, boxW = 544, boxH = 520;
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, boxH, 24); ctx.fill();
+
+    if (img) {
+      const pad = 20;
+      const availW = boxW - pad * 2;
+      const availH = boxH - pad * 2 - 140;
+      const scale = Math.max(availW / img.width, availH / img.height);
+      const dw = img.width * scale, dh = img.height * scale;
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(boxX + pad, boxY + pad, availW, availH, 18);
+      ctx.clip();
+      ctx.drawImage(
+        img,
+        boxX + pad + (availW - dw) / 2,
+        boxY + pad + (availH - dh) / 2,
+        dw, dh
+      );
+      ctx.restore();
+    } else {
+      ctx.fillStyle = "#E6F1F4";
+      ctx.beginPath();
+      ctx.roundRect(boxX + 20, boxY + 20, boxW - 40, boxH - 180, 18);
+      ctx.fill();
+      ctx.fillStyle = "#0F4C5C";
+      ctx.font = "700 40px sans-serif";
+      ctx.fillText(product.cat || "Produk", boxX + 50, boxY + 120);
     }
 
-    if (path === "/health") {
-      return Response.json({
-        ok: true,
-        app: "smartchef-toko",
-        hasDB: Boolean(env.DB),
-        hasMedia: Boolean(env.MEDIA),
-        mainSite: env.MAIN_SITE_URL || "https://smartchef.my.id",
-        authoritySite: env.AUTHORITY_URL || "https://chefwarman.my.id"
-      }, { headers: corsHeaders });
-    }
+    ctx.fillStyle = "#0F4C5C";
+    ctx.font = "800 34px sans-serif";
+    wrapText(ctx, product.name, boxX + 28, boxY + boxH - 110, boxW - 56, 40);
 
-    if (path === "/api/stores/demo") {
-      return Response.json({
-        slug: "dapur-bu-sari",
-        name: "Dapur Bu Sari",
-        theme: "teal",
-        product_limit: Number(env.DEFAULT_PRODUCT_LIMIT || 15),
-        payments: { qris: true, bank_transfer: true, dana: true },
-        cta_mode: "auto"
-      }, { headers: corsHeaders });
-    }
+    ctx.fillStyle = "#E36414";
+    ctx.font = "800 44px sans-serif";
+    ctx.fillText(fmt(product.price), boxX + 28, boxY + boxH - 28);
+  } else {
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "600 30px sans-serif";
+    ctx.fillText("Belum ada produk dipilih untuk hari ini.", 88, 380);
+  }
 
-    // POST /api/stores/publish
-    if (path === "/api/stores/publish" && request.method === "POST") {
-      try {
-        const body = await request.json<any>();
-        const { slug, name, initials, hours, address, waNumber, enabledPayments, bank, dana, gopay, shopeepay, paymentNote, products } = body;
-        if (!slug || !name) {
-          return Response.json({ error: "slug & name wajib diisi" }, { status: 400, headers: corsHeaders });
+  ctx.fillStyle = "#E36414";
+  ctx.fillRect(0, 1148, 720, 74);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "700 26px sans-serif";
+  ctx.fillText(getActiveCta(), 32, 1194);
+
+  ctx.fillStyle = "#0B1920";
+  ctx.fillRect(0, 1222, 720, 58);
+  ctx.fillStyle = "#CBD5E1";
+  ctx.font = "500 22px sans-serif";
+  ctx.fillText("toko.smartchef.my.id · smartchef.my.id · chefwarman.my.id", 32, 1259);
+}
+
+function downloadWaPoster() {
+  const link = document.createElement("a");
+  const day = Number(document.getElementById("waDay").value || 0) + 1;
+  link.download = `status-wa-hari-${day}.png`;
+  link.href = document.getElementById("waCanvas").toDataURL("image/png");
+  link.click();
+}
+
+async function shareWaPoster() {
+  const canvas = document.getElementById("waCanvas");
+  const blob = await new Promise(res => canvas.toBlob(res, "image/png"));
+  const day = Number(document.getElementById("waDay").value || 0) + 1;
+  const file = new File([blob], `status-wa-hari-${day}.png`, { type: "image/png" });
+  const slot = waSchedule[day - 1];
+  const slug = STORE.slug || "";
+  const caption = `${slot.headline}\n${getActiveCta()}\nhttps://toko.smartchef.my.id/${slug}`;
+
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    await navigator.share({ files: [file], title: STORE.name || "Toko", text: caption });
+  } else {
+    downloadWaPoster();
+    try {
+      await navigator.clipboard.writeText(caption);
+      alert("Poster diunduh & caption disalin.");
+    } catch {
+      alert("Poster diunduh. Salin caption manual.");
+    }
+  }
+}
+
+/* =========================================================
+   TAMBAH PRODUK
+   ========================================================= */
+function openProductForm() {
+  if (PRODUCTS.length >= MAX_FREE_PRODUCTS) {
+    return alert("Batas 15 produk gratis tercapai.");
+  }
+  document.getElementById("productModal").classList.add("open");
+}
+
+function resizeImageFile(file, maxSize = 800) {
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", 0.75));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function saveProductFromForm() {
+  const name = document.getElementById("pName").value.trim();
+  const price = Number(document.getElementById("pPrice").value || 0);
+  if (!name || !price) return alert("Nama dan harga wajib diisi.");
+  if (PRODUCTS.length >= MAX_FREE_PRODUCTS) {
+    return alert("Batas 15 produk gratis tercapai.");
+  }
+
+  const file = document.getElementById("pImage").files[0];
+  let imageDataUrl = "";
+  if (file) imageDataUrl = await resizeImageFile(file);
+
+  const prod = {
+    id: "prod_" + Date.now(),
+    name,
+    cat: document.getElementById("pCat").value,
+    price,
+    status: document.getElementById("pStatus").value,
+    desc: document.getElementById("pDesc").value.trim(),
+    imageDataUrl
+  };
+  await saveProductLocal(prod);
+  PRODUCTS.push(prod);
+  document.getElementById("pName").value = "";
+  document.getElementById("pPrice").value = "";
+  document.getElementById("pDesc").value = "";
+  document.getElementById("pImage").value = "";
+  closeModal("productModal");
+  renderMenu();
+}
+
+/* =========================================================
+   PUBLIKASI KE D1 + R2
+   ========================================================= */
+function publishStore() {
+  document.getElementById("publishBody").innerHTML = `
+    <p>Akan mempublikasikan <strong>${STORE.name || "Toko"}</strong> (${PRODUCTS.length} produk).</p>
+    <p>Link publik: <code>?toko=${STORE.slug || "slug-belum-diisi"}</code></p>
+    <p style="font-size:11.5px;">Pastikan slug sudah diisi di "Atur Toko" dan Worker <code>${API_BASE}</code> sudah aktif.</p>
+  `;
+  document.getElementById("publishModal").classList.add("open");
+}
+
+async function doPublish() {
+  if (!STORE.slug) return alert("Isi slug toko dulu di Atur Toko.");
+  if (PRODUCTS.length > MAX_FREE_PRODUCTS) {
+    return alert("Maksimal 15 produk gratis.");
+  }
+
+  const body = document.getElementById("publishBody");
+  body.innerHTML = `<p>Mempublikasikan...</p>`;
+
+  try {
+    const productsWithKeys = [];
+    for (const p of PRODUCTS) {
+      let imageKey = null;
+      if (p.imageDataUrl) {
+        try {
+          const resp = await fetch(`${API_BASE}/api/stores/${STORE.slug}/upload-image`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              productId: p.id,
+              filename: `${p.id}.jpg`,
+              dataUrl: p.imageDataUrl
+            })
+          });
+          if (resp.ok) {
+            const j = await resp.json();
+            imageKey = j.key || null;
+          }
+        } catch (err) {
+          console.warn("Upload gambar gagal:", p.name, err);
         }
-        if (Array.isArray(products) && products.length > 15) {
-          return Response.json({ error: "Maksimal 15 produk gratis" }, { status: 403, headers: corsHeaders });
-        }
-
-        await env.DB.prepare(`
-          INSERT INTO stores (id, name, initials, hours, address, wa_number, enabled_payments, bank, dana, gopay, shopeepay, payment_note, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-          ON CONFLICT(id) DO UPDATE SET
-            name=excluded.name, initials=excluded.initials, hours=excluded.hours,
-            address=excluded.address, wa_number=excluded.wa_number,
-            enabled_payments=excluded.enabled_payments,
-            bank=excluded.bank, dana=excluded.dana, gopay=excluded.gopay,
-            shopeepay=excluded.shopeepay, payment_note=excluded.payment_note,
-            updated_at=CURRENT_TIMESTAMP
-        `).bind(
-          slug, name, initials || "", hours || "", address || "", waNumber || "",
-          JSON.stringify(enabledPayments || []),
-          bank || "", dana || "", gopay || "", shopeepay || "", paymentNote || ""
-        ).run();
-
-        await env.DB.prepare("DELETE FROM products WHERE store_id = ?").bind(slug).run();
-        for (const p of products || []) {
-          await env.DB.prepare(`
-            INSERT INTO products (id, store_id, name, category, price, status, description, image_key)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-          `).bind(
-            p.id || ("prod_" + Date.now()),
-            slug,
-            p.name || "",
-            p.category || "",
-            Number(p.price) || 0,
-            p.status || "ready",
-            p.description || "",
-            p.imageKey || null
-          ).run();
-        }
-
-        return Response.json({ ok: true, slug }, { headers: corsHeaders });
-      } catch (err: any) {
-        return Response.json({ error: "publish gagal: " + err.message }, { status: 500, headers: corsHeaders });
       }
-    }
-
-    // POST /api/stores/:slug/upload-image
-    const uploadMatch = path.match(/^\/api\/stores\/([^/]+)\/upload-image$/);
-    if (uploadMatch && request.method === "POST") {
-      try {
-        const slug = decodeURIComponent(uploadMatch[1]);
-        const body = await request.json<any>();
-        const { productId, filename, dataUrl } = body;
-        if (!dataUrl) {
-          return Response.json({ error: "dataUrl wajib" }, { status: 400, headers: corsHeaders });
-        }
-
-        const base64 = String(dataUrl).split(",")[1] || "";
-        const binary = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-        const key = `${slug}/${productId || Date.now()}_${filename || "img.jpg"}`;
-
-        await env.MEDIA.put(key, binary, {
-          httpMetadata: { contentType: "image/jpeg" }
-        });
-
-        return Response.json({ ok: true, key }, { headers: corsHeaders });
-      } catch (err: any) {
-        return Response.json({ error: "upload gagal: " + err.message }, { status: 500, headers: corsHeaders });
-      }
-    }
-
-    // GET /api/stores/:slug
-    const storeMatch = path.match(/^\/api\/stores\/([^/]+)$/);
-    if (storeMatch && request.method === "GET") {
-      const slug = decodeURIComponent(storeMatch[1]);
-      if (slug === "demo") {
-        return Response.json({ error: "use /api/stores/demo" }, { status: 404, headers: corsHeaders });
-      }
-      const store = await env.DB.prepare("SELECT * FROM stores WHERE id = ?").bind(slug).first<any>();
-      if (!store) {
-        return Response.json({ error: "not found" }, { status: 404, headers: corsHeaders });
-      }
-      const products = await env.DB.prepare("SELECT * FROM products WHERE store_id = ?").bind(slug).all<any>();
-      return Response.json({
-        ...store,
-        products: products.results || []
-      }, { headers: corsHeaders });
-    }
-
-    // GET /media/:key
-    if (path.startsWith("/media/")) {
-      const key = decodeURIComponent(path.replace("/media/", ""));
-      const obj = await env.MEDIA.get(key);
-      if (!obj) {
-        return new Response("Not found", { status: 404, headers: corsHeaders });
-      }
-      return new Response(obj.body, {
-        headers: {
-          "content-type": obj.httpMetadata?.contentType || "application/octet-stream",
-          "cache-control": "public, max-age=86400",
-          "access-control-allow-origin": "*"
-        }
+      productsWithKeys.push({
+        id: p.id,
+        name: p.name,
+        category: p.cat,
+        price: p.price,
+        status: p.status,
+        description: p.desc,
+        imageKey
       });
     }
 
-    return new Response(
-      "SmartChef Toko Worker aktif.\nCek /health atau /api/stores/demo",
-      { headers: { "content-type": "text/plain; charset=utf-8", ...corsHeaders } }
-    );
+    const payload = {
+      slug: STORE.slug,
+      name: STORE.name,
+      initials: STORE.initials,
+      hours: STORE.hours,
+      address: STORE.address,
+      waNumber: STORE.waNumber,
+      enabledPayments: STORE.enabledPayments,
+      bank: STORE.bank,
+      dana: STORE.dana,
+      gopay: STORE.gopay,
+      shopeepay: STORE.shopeepay,
+      paymentNote: STORE.paymentNote,
+      products: productsWithKeys
+    };
+
+    const res = await fetch(`${API_BASE}/api/stores/publish`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Gagal publikasi");
+
+    body.innerHTML = `
+      <div class="success-note">
+        ✅ Toko berhasil dipublikasikan.<br>
+        Link: <strong>${location.origin}${location.pathname}?toko=${STORE.slug}</strong>
+      </div>
+    `;
+  } catch (err) {
+    body.innerHTML = `<p style="color:#b91c1c;">Gagal publikasi: ${err.message}</p>`;
   }
-};
+}
+
+/* =========================================================
+   MODE PEMBELI (FETCH DARI API)
+   ========================================================= */
+async function loadPublicStore(slug) {
+  try {
+    const res = await fetch(`${API_BASE}/api/stores/${encodeURIComponent(slug)}`);
+    if (!res.ok) throw new Error("Toko tidak ditemukan");
+    const data = await res.json();
+    Object.assign(STORE, {
+      name: data.name || "",
+      initials: data.initials || "",
+      slug: data.slug || slug,
+      hours: data.hours || "",
+      address: data.address || "",
+      waNumber: data.wa_number || data.waNumber || "",
+      enabledPayments: data.enabled_payments ? JSON.parse(data.enabled_payments) : (data.enabledPayments || []),
+      bank: data.bank || "",
+      dana: data.dana || "",
+      gopay: data.gopay || "",
+      shopeepay: data.shopeepay || "",
+      paymentNote: data.payment_note || data.paymentNote || ""
+    });
+    PRODUCTS = (data.products || []).map(p => ({
+      id: p.id,
+      name: p.name,
+      cat: p.category || p.cat || "Menu",
+      price: p.price,
+      status: p.status,
+      desc: p.description || p.desc || "",
+      imageUrl: p.imageKey ? `${API_BASE}/media/${p.imageKey}` : (p.image_key ? `${API_BASE}/media/${p.image_key}` : "")
+    }));
+    applyStoreToUI();
+    renderCats(); renderMenu();
+    updateCartBar();
+  } catch (err) {
+    console.warn("Gagal memuat toko publik:", err);
+  }
+}
+
+/* =========================================================
+   INISIALISASI
+   ========================================================= */
+async function init() {
+  // Bind checkbox visibility
+  ["payQRIS","payBank","payDana","payGopay","payShopeePay"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("change", syncPayFieldsVisibility);
+  });
+
+  if (PUBLIC_SLUG) {
+    await loadPublicStore(PUBLIC_SLUG);
+  } else {
+    const local = await getAllProductsLocal();
+    PRODUCTS = local.length ? local : DEMO_PRODUCTS;
+    await loadStoreProfile();
+    await loadScheduleLocal();
+    await loadQrisLocal();
+    renderCats(); renderMenu(); updateCartBar();
+    syncTicker(); syncWaModalUI();
+  }
+
+  if (IS_SELLER_PARAM) requestSellerAccess();
+
+  document.getElementById("searchInput").addEventListener("input", renderMenu);
+  if (!STORE.name) applyStoreToUI();
+}
+init();
+</script>
+</body>
+</html>
