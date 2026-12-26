@@ -5,6 +5,7 @@ export interface Env {
   MAIN_SITE_URL?: string;
   AUTHORITY_URL?: string;
   DEFAULT_PRODUCT_LIMIT?: string;
+  ADMIN_KEY?: string;
 }
 
 export default {
@@ -15,13 +16,14 @@ export default {
     const corsHeaders = {
       "access-control-allow-origin": "*",
       "access-control-allow-methods": "GET,POST,OPTIONS",
-      "access-control-allow-headers": "content-type"
+      "access-control-allow-headers": "content-type, x-admin-key"
     };
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders });
     }
 
+    // /health
     if (path === "/health") {
       return Response.json({
         ok: true,
@@ -33,6 +35,7 @@ export default {
       }, { headers: corsHeaders });
     }
 
+    // /api/stores/demo
     if (path === "/api/stores/demo") {
       return Response.json({
         slug: "dapur-bu-sari",
@@ -105,18 +108,35 @@ export default {
         if (!dataUrl) {
           return Response.json({ error: "dataUrl wajib" }, { status: 400, headers: corsHeaders });
         }
-
         const base64 = String(dataUrl).split(",")[1] || "";
         const binary = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
         const key = `${slug}/${productId || Date.now()}_${filename || "img.jpg"}`;
-
         await env.MEDIA.put(key, binary, {
           httpMetadata: { contentType: "image/jpeg" }
         });
-
         return Response.json({ ok: true, key }, { headers: corsHeaders });
       } catch (err: any) {
         return Response.json({ error: "upload gagal: " + err.message }, { status: 500, headers: corsHeaders });
+      }
+    }
+
+    // POST /api/admin/takedown
+    if (path === "/api/admin/takedown" && request.method === "POST") {
+      const adminKey = request.headers.get("x-admin-key");
+      if (!env.ADMIN_KEY || adminKey !== env.ADMIN_KEY) {
+        return Response.json({ error: "forbidden" }, { status: 403, headers: corsHeaders });
+      }
+      try {
+        const body = await request.json<any>();
+        const { slug, isActive } = body;
+        if (!slug) {
+          return Response.json({ error: "slug wajib" }, { status: 400, headers: corsHeaders });
+        }
+        await env.DB.prepare("UPDATE stores SET is_active = ? WHERE id = ?")
+          .bind(isActive ? 1 : 0, slug).run();
+        return Response.json({ ok: true, slug, isActive: isActive ? 1 : 0 }, { headers: corsHeaders });
+      } catch (err: any) {
+        return Response.json({ error: "takedown gagal: " + err.message }, { status: 500, headers: corsHeaders });
       }
     }
 
@@ -130,6 +150,9 @@ export default {
       const store = await env.DB.prepare("SELECT * FROM stores WHERE id = ?").bind(slug).first<any>();
       if (!store) {
         return Response.json({ error: "not found" }, { status: 404, headers: corsHeaders });
+      }
+      if (store.is_active === 0) {
+        return Response.json({ error: "Toko dinonaktifkan" }, { status: 403, headers: corsHeaders });
       }
       const products = await env.DB.prepare("SELECT * FROM products WHERE store_id = ?").bind(slug).all<any>();
       return Response.json({
