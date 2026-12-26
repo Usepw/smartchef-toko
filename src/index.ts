@@ -12,7 +12,6 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
-    // CORS headers untuk semua respons
     const corsHeaders = {
       "access-control-allow-origin": "*",
       "access-control-allow-methods": "GET,POST,OPTIONS",
@@ -23,7 +22,6 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders });
     }
 
-    // /health
     if (path === "/health") {
       return Response.json({
         ok: true,
@@ -35,7 +33,6 @@ export default {
       }, { headers: corsHeaders });
     }
 
-    // /api/stores/demo
     if (path === "/api/stores/demo") {
       return Response.json({
         slug: "dapur-bu-sari",
@@ -157,7 +154,6 @@ export default {
       });
     }
 
-    // Default
     return new Response(
       "SmartChef Toko Worker aktif.\nCek /health atau /api/stores/demo",
       { headers: { "content-type": "text/plain; charset=utf-8", ...corsHeaders } }
