@@ -6,20 +6,17 @@
 <title>SmartChef Toko — UMKM Kuliner</title>
 <style>
   :root {
-    /* Brand CWFN / SmartChef */
     --primary: #0F4C5C;
     --primary-soft: #E6F1F4;
     --accent: #E36414;
     --success: #10B981;
 
-    /* Netral Light */
     --bg: #F8FAFC;
     --card: #FFFFFF;
     --text: #0F172A;
     --muted: #475569;
     --border: #E2E8EC;
 
-    /* Dark (opsional, modal/canvas) */
     --dark-bg: #0B1920;
     --dark-surface: #132933;
 
@@ -109,13 +106,14 @@
   .tag.po { background: #FDE7D7; color: #9A3412; }
   .tag.sold { background: #E2E8EC; color: #475569; }
   .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
-  .add-btn, .promo-btn {
+  .add-btn, .promo-btn, .report-btn {
     border: none; padding: 6px 10px; border-radius: 10px;
     font-size: 12px; font-weight: 600; cursor: pointer;
   }
   .add-btn { background: var(--primary); color: #fff; }
   .add-btn:disabled { background: #cbd5e1; cursor: not-allowed; }
   .promo-btn { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+  .report-btn { background: #fff; color: var(--accent); border: 1px solid var(--accent); font-size: 11px; padding: 4px 8px; }
   .ticker {
     background: var(--primary); color: #fff; padding: 9px 14px; font-size: 12px;
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
@@ -127,6 +125,7 @@
     font-size: 12px; color: var(--muted); line-height: 1.65;
   }
   .footer a { color: var(--primary); font-weight: 600; text-decoration: none; }
+  .footer .report-link { color: var(--accent); font-weight: 700; }
   .cart-bar {
     position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
     width: min(492px, calc(100% - 24px)); background: var(--accent); color: #fff;
@@ -196,15 +195,16 @@
   }
   .hidden { display: none !important; }
   .success-note {
-    margin-top: 8px; padding: 8px 10px; border-radius: 8px;
-    background: #D1FAE5; color: #065F46; font-size: 12px;
+    margin-top: 8px; padding: 10px 12px; border-radius: 10px;
+    background: #D1FAE5; color: #065F46; font-size: 13px; font-weight: 600;
   }
   .check-row {
-    display: flex; align-items: center; gap: 8px;
-    padding: 6px 0; font-size: 13px;
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 6px 0; font-size: 12px; line-height: 1.4;
   }
   .check-row input[type="checkbox"] {
     width: 18px; height: 18px; accent-color: var(--primary);
+    margin-top: 1px; flex-shrink: 0;
   }
 </style>
 </head>
@@ -254,6 +254,15 @@
   <footer class="footer">
     <a href="https://smartchef.my.id/?ref=toko-gratis" target="_blank" rel="noreferrer">Bikin toko WA gratis di SmartChef →</a><br />
     <a href="https://chefwarman.my.id/?ref=toko-edukasi" target="_blank" rel="noreferrer">Edukasi &amp; resep dapur di ChefWarman →</a>
+    <div style="margin-top:10px;font-size:11.5px;color:var(--muted);">
+      <a href="#" class="report-link" onclick="reportStore();return false;">🚩 Laporkan Toko</a>
+      &nbsp;·&nbsp;
+      <a href="#" onclick="openTosModal();return false;">Kebijakan Penggunaan</a>
+    </div>
+    <div style="margin-top:6px;font-size:10.5px;color:var(--muted);line-height:1.4;">
+      Toko dikelola oleh penjual UMKM mitra SmartChef. Transaksi &amp; keabsahan produk
+      adalah tanggung jawab penjual.
+    </div>
   </footer>
 </div>
 
@@ -326,10 +335,11 @@
   </div>
 </div>
 
-<!-- Modal Tambah Produk -->
+<!-- Modal Produk (Create/Update) -->
 <div class="backdrop" id="productModal">
   <div class="modal">
-    <h3 style="margin:0 0 10px;">Tambah Produk (maks 15)</h3>
+    <h3 id="productModalTitle" style="margin:0 0 10px;">Tambah Produk (maks 15)</h3>
+    <input type="hidden" id="pEditId" />
     <div class="field"><label>Nama Produk</label><input id="pName" /></div>
     <div class="field"><label>Kategori</label>
       <select id="pCat">
@@ -428,22 +438,47 @@
   <div class="modal">
     <h3 style="margin:0 0 10px;">Publikasikan Toko</h3>
     <div id="publishBody" style="font-size:13px;color:var(--muted);"></div>
-    <div class="actions">
+    <div id="publishAgreeWrap" style="margin-top:10px;">
+      <div class="check-row">
+        <input type="checkbox" id="sellerAgree" />
+        <span>
+          Saya menyatakan produk yang dijual legal, aman, dan sesuai hukum Indonesia,
+          serta setuju dengan <a href="#" onclick="openTosModal();return false;">Kebijakan Penggunaan</a>.
+        </span>
+      </div>
+    </div>
+    <div class="actions" id="publishActions">
       <button class="btn-sec" onclick="closeModal('publishModal')">Tutup</button>
       <button class="btn-primary" onclick="doPublish()">Mulai Publikasi</button>
     </div>
   </div>
 </div>
 
+<!-- Modal ToS -->
+<div class="backdrop" id="tosModal">
+  <div class="modal">
+    <h3 style="margin:0 0 10px;">Kebijakan Penggunaan SmartChef Toko</h3>
+    <div style="font-size:12.5px;color:var(--muted);line-height:1.6;">
+      <p><strong>1. Tanggung Jawab Penjual.</strong> Penjual adalah pihak yang bertanggung jawab penuh atas produk, harga, keabsahan usaha, dan transaksi dengan pembeli.</p>
+      <p><strong>2. Produk Terlarang.</strong> Penjual dilarang menjual produk kadaluarsa, mengandung bahan berbahaya, obat terlarang, alkohol ilegal, produk palsu, atau yang melanggar hukum Indonesia.</p>
+      <p><strong>3. Klaim Medis.</strong> Dilarang mengklaim produk menyembuhkan penyakit atau menggantikan pengobatan medis tanpa izin edar.</p>
+      <p><strong>4. Hak Admin.</strong> SmartChef berhak menonaktifkan toko tanpa pemberitahuan jika ada laporan pelanggaran.</p>
+      <p><strong>5. Pelaporan.</strong> Pelanggaran dapat dilaporkan via tombol <strong>🚩 Laporkan Toko</strong> atau email ke <code>chefwarman131@gmail.com</code>.</p>
+      <p><strong>6. Hukum.</strong> Pelanggaran berat dapat dilaporkan ke pihak berwenang.</p>
+    </div>
+    <div class="actions">
+      <button class="btn-primary" onclick="closeModal('tosModal')">Tutup</button>
+    </div>
+  </div>
+</div>
+
 <script>
-/* =========================================================
-   KONFIGURASI API & BRAND
-   ========================================================= */
 const API_BASE = "https://toko.smartchef.my.id";
 const MASTER_PIN = "1234";
 const MAX_FREE_PRODUCTS = 15;
 const DB_NAME = "smartchef_toko_local";
 const DB_VER = 3;
+const ADMIN_EMAIL = "chefwarman131@gmail.com";
 
 const STORE = {
   name: "",
@@ -452,7 +487,7 @@ const STORE = {
   hours: "",
   address: "",
   waNumber: "",
-  enabledPayments: [], // minimal 1 saat simpan
+  enabledPayments: [],
   qrisNote: "Scan QRIS statis toko, bayar nominal pas, lalu kirim bukti di WA.",
   qrisUrl: "",
   bank: "",
@@ -655,7 +690,6 @@ async function saveStoreProfileFromForm() {
   if (enabled.length === 0) {
     return alert("Pilih minimal 1 metode pembayaran (tanpa COD).");
   }
-
   if (enabled.includes("Transfer Bank") && !document.getElementById("sBank").value.trim()) {
     return alert("Isi detail rekening Transfer Bank.");
   }
@@ -685,8 +719,7 @@ async function saveStoreProfileFromForm() {
    PIN PENJUAL
    ========================================================= */
 function requestSellerAccess() {
-  const savedPin = sessionStorage.getItem("sellerUnlocked");
-  if (savedPin === "1") {
+  if (sessionStorage.getItem("sellerUnlocked") === "1") {
     IS_SELLER = true;
     showSellerControls();
     return;
@@ -789,6 +822,13 @@ function renderMenu() {
     const pill = scheduledDays.length
       ? `<span class="status-pill">SW Hari ${scheduledDays.join(",")}</span>`
       : "";
+    const sellerBtns = IS_SELLER ? `
+      <button class="promo-btn" onclick="openWaForProduct('${p.id}')">📣 Promosikan</button>
+      <button class="promo-btn" onclick="editProduct('${p.id}')">✏️ Edit</button>
+      <button class="promo-btn" onclick="deleteProduct('${p.id}')">🗑️ Hapus</button>
+    ` : `
+      <button class="report-btn" onclick="reportProduct('${p.id}')">🚩 Laporkan</button>
+    `;
     return `
     <div class="item">
       <div class="thumb">${imgHtml}</div>
@@ -801,7 +841,7 @@ function renderMenu() {
         <div class="foot-row">
           ${tagMap[p.status] || ""}
           <div class="btn-group">
-            ${IS_SELLER ? `<button class="promo-btn" onclick="openWaForProduct('${p.id}')">📣 Promosikan</button>` : ""}
+            ${sellerBtns}
             <button class="add-btn" ${p.status === "sold" ? "disabled" : ""} onclick="addItem('${p.id}')">+ Keranjang</button>
           </div>
         </div>
@@ -924,6 +964,46 @@ function sendWA() {
     ? `https://wa.me/${waTarget}?text=${encodeURIComponent(text)}`
     : `https://wa.me/?text=${encodeURIComponent(text)}`;
   window.open(url, "_blank");
+}
+
+/* =========================================================
+   LAPORAN (mailto admin)
+   ========================================================= */
+function reportStore() {
+  const subject = encodeURIComponent(`Laporan Toko - ${STORE.name || "Toko"} (${STORE.slug || "-"})`);
+  const body = encodeURIComponent(
+`Halo Admin SmartChef,
+
+Saya ingin melaporkan toko berikut:
+
+Toko: ${STORE.name || "-"} (slug: ${STORE.slug || "-"})
+Alamat: ${STORE.address || "-"}
+Nomor WA: ${STORE.waNumber || "-"}
+Alasan laporan:
+[Jelaskan alasan di sini]
+
+Terima kasih.`);
+  window.location.href = `mailto:${ADMIN_EMAIL}?subject=${subject}&body=${body}`;
+}
+
+function reportProduct(productId) {
+  const p = PRODUCTS.find(x => String(x.id) === String(productId));
+  if (!p) return;
+  const subject = encodeURIComponent(`Laporan Produk - ${STORE.name || "Toko"} (${STORE.slug || "-"})`);
+  const body = encodeURIComponent(
+`Halo Admin SmartChef,
+
+Saya ingin melaporkan produk berikut:
+
+Toko: ${STORE.name || "-"} (slug: ${STORE.slug || "-"})
+Produk: ${p.name}
+Harga: ${fmt(p.price)}
+Kategori: ${p.cat}
+Alasan laporan:
+[Jelaskan alasan di sini]
+
+Terima kasih.`);
+  window.location.href = `mailto:${ADMIN_EMAIL}?subject=${subject}&body=${body}`;
 }
 
 /* =========================================================
@@ -1139,13 +1219,57 @@ async function shareWaPoster() {
 }
 
 /* =========================================================
-   TAMBAH PRODUK
+   PRODUK: CREATE / UPDATE / DELETE
    ========================================================= */
 function openProductForm() {
   if (PRODUCTS.length >= MAX_FREE_PRODUCTS) {
     return alert("Batas 15 produk gratis tercapai.");
   }
+  document.getElementById("pEditId").value = "";
+  document.getElementById("pName").value = "";
+  document.getElementById("pPrice").value = "";
+  document.getElementById("pDesc").value = "";
+  document.getElementById("pImage").value = "";
+  document.getElementById("productModalTitle").textContent = "Tambah Produk (maks 15)";
   document.getElementById("productModal").classList.add("open");
+}
+
+function editProduct(id) {
+  const p = PRODUCTS.find(x => String(x.id) === String(id));
+  if (!p) return;
+  document.getElementById("pEditId").value = p.id;
+  document.getElementById("pName").value = p.name || "";
+  document.getElementById("pCat").value = p.cat || "Paket Nasi";
+  document.getElementById("pPrice").value = p.price || "";
+  document.getElementById("pStatus").value = p.status || "ready";
+  document.getElementById("pDesc").value = p.desc || "";
+  document.getElementById("pImage").value = "";
+  document.getElementById("productModalTitle").textContent = "Edit Produk";
+  document.getElementById("productModal").classList.add("open");
+}
+
+async function deleteProduct(id) {
+  const p = PRODUCTS.find(x => String(x.id) === String(id));
+  if (!p) return;
+  if (!confirm(`Hapus produk "${p.name}"?`)) return;
+
+  const db = await openDB();
+  await new Promise((resolve) => {
+    const tx = db.transaction("products", "readwrite");
+    tx.objectStore("products").delete(id);
+    tx.oncomplete = () => resolve();
+  });
+
+  PRODUCTS = PRODUCTS.filter(x => String(x.id) !== String(id));
+
+  let changed = false;
+  waSchedule = waSchedule.map(s => {
+    if (String(s.productId) === String(id)) { changed = true; return { ...s, productId: null }; }
+    return s;
+  });
+  if (changed) await saveScheduleLocal();
+
+  renderMenu(); updateCartBar(); syncWaModalUI();
 }
 
 function resizeImageFile(file, maxSize = 800) {
@@ -1171,16 +1295,24 @@ async function saveProductFromForm() {
   const name = document.getElementById("pName").value.trim();
   const price = Number(document.getElementById("pPrice").value || 0);
   if (!name || !price) return alert("Nama dan harga wajib diisi.");
-  if (PRODUCTS.length >= MAX_FREE_PRODUCTS) {
+
+  const editId = document.getElementById("pEditId").value;
+  const file = document.getElementById("pImage").files[0];
+
+  if (!editId && PRODUCTS.length >= MAX_FREE_PRODUCTS) {
     return alert("Batas 15 produk gratis tercapai.");
   }
 
-  const file = document.getElementById("pImage").files[0];
   let imageDataUrl = "";
-  if (file) imageDataUrl = await resizeImageFile(file);
+  if (file) {
+    imageDataUrl = await resizeImageFile(file);
+  } else if (editId) {
+    const existing = PRODUCTS.find(x => String(x.id) === String(editId));
+    if (existing) imageDataUrl = existing.imageDataUrl || "";
+  }
 
   const prod = {
-    id: "prod_" + Date.now(),
+    id: editId || ("prod_" + Date.now()),
     name,
     cat: document.getElementById("pCat").value,
     price,
@@ -1188,12 +1320,21 @@ async function saveProductFromForm() {
     desc: document.getElementById("pDesc").value.trim(),
     imageDataUrl
   };
+
   await saveProductLocal(prod);
-  PRODUCTS.push(prod);
+
+  if (editId) {
+    const idx = PRODUCTS.findIndex(x => String(x.id) === String(editId));
+    if (idx >= 0) PRODUCTS[idx] = prod;
+  } else {
+    PRODUCTS.push(prod);
+  }
+
   document.getElementById("pName").value = "";
   document.getElementById("pPrice").value = "";
   document.getElementById("pDesc").value = "";
   document.getElementById("pImage").value = "";
+  document.getElementById("pEditId").value = "";
   closeModal("productModal");
   renderMenu();
 }
@@ -1207,14 +1348,17 @@ function publishStore() {
     <p>Link publik: <code>?toko=${STORE.slug || "slug-belum-diisi"}</code></p>
     <p style="font-size:11.5px;">Pastikan slug sudah diisi di "Atur Toko" dan Worker <code>${API_BASE}</code> sudah aktif.</p>
   `;
+  document.getElementById("sellerAgree").checked = false;
+  document.getElementById("publishAgreeWrap").style.display = "block";
   document.getElementById("publishModal").classList.add("open");
 }
 
 async function doPublish() {
   const body = document.getElementById("publishBody");
-  body.innerHTML = `<p>Mempublikasikan...</p>`;
-
   try {
+    if (!document.getElementById("sellerAgree").checked) {
+      throw new Error("Centang pernyataan kebijakan penggunaan dulu.");
+    }
     if (!STORE.slug) throw new Error("Slug toko belum diisi. Buka Atur Toko dulu.");
     if (!STORE.name) throw new Error("Nama toko belum diisi.");
     if (PRODUCTS.length > MAX_FREE_PRODUCTS) throw new Error("Maksimal 15 produk gratis.");
@@ -1222,7 +1366,7 @@ async function doPublish() {
       throw new Error("Minimal 1 metode pembayaran harus diaktifkan.");
     }
 
-    body.innerHTML = `<p>Mengunggah foto produk...</p>`;
+    body.innerHTML = `<p>Mempublikasikan...</p>`;
 
     const productsWithKeys = [];
     for (const p of PRODUCTS) {
@@ -1283,18 +1427,63 @@ async function doPublish() {
     const text = await res.text();
     let data;
     try { data = JSON.parse(text); } catch { data = { raw: text }; }
-
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}: ${text.slice(0,200)}`);
 
+    const link = `${location.origin}${location.pathname}?toko=${STORE.slug}`;
     body.innerHTML = `
       <div class="success-note">
-        ✅ Toko berhasil dipublikasikan.<br>
-        Link: <strong>${location.origin}${location.pathname}?toko=${STORE.slug}</strong>
+        ✅ <strong>Toko berhasil dipublikasikan!</strong>
       </div>
+      <p style="margin:10px 0 6px;font-size:12.5px;color:var(--muted);">
+        Link toko untuk <strong>pembeli</strong> — bagikan ke Status WA, Instagram, TikTok, atau media sosial lain:
+      </p>
+      <div class="field" style="margin-top:4px;">
+        <input id="publicLinkInput" type="text" readonly value="${link}"
+               style="font-size:12px;background:#F8FAFC;font-weight:600;" />
+      </div>
+      <div class="actions" style="margin-top:10px;">
+        <button class="btn-sec" onclick="copyPublicLink()">Salin Link</button>
+        <button class="btn-wa" onclick="sharePublicLink()">Bagikan ke WA / Medsos</button>
+      </div>
+      <p style="margin-top:10px;font-size:11px;color:var(--muted);">
+        Catatan: link ini khusus pembeli. Link penjual (rahasia) tetap
+        <code>?seller=1</code> — jangan dibagikan.
+      </p>
     `;
+    document.getElementById("publishAgreeWrap").style.display = "none";
   } catch (err) {
     console.error("Publish error:", err);
     body.innerHTML = `<p style="color:#b91c1c;">Gagal publikasi: ${err.message || err}</p>`;
+  }
+}
+
+function copyPublicLink() {
+  const input = document.getElementById("publicLinkInput");
+  if (!input) return;
+  input.select();
+  input.setSelectionRange(0, 99999);
+  try {
+    navigator.clipboard.writeText(input.value);
+    alert("Link pembeli disalin:\n" + input.value);
+  } catch {
+    document.execCommand("copy");
+    alert("Link pembeli disalin.");
+  }
+}
+
+async function sharePublicLink() {
+  const slug = STORE.slug || "";
+  const link = `${location.origin}${location.pathname}?toko=${slug}`;
+  const text = `Mampir ke toko ${STORE.name || "kami"}: ${link}`;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: STORE.name || "Toko", text, url: link });
+    } catch (err) {
+      console.warn("Share dibatalkan:", err);
+    }
+  } else {
+    window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
   }
 }
 
@@ -1304,6 +1493,7 @@ async function doPublish() {
 async function loadPublicStore(slug) {
   try {
     const res = await fetch(`${API_BASE}/api/stores/${encodeURIComponent(slug)}`);
+    if (res.status === 403) throw new Error("Toko ini dinonaktifkan oleh admin.");
     if (!res.ok) throw new Error("Toko tidak ditemukan");
     const data = await res.json();
     Object.assign(STORE, {
@@ -1334,35 +1524,53 @@ async function loadPublicStore(slug) {
     updateCartBar();
   } catch (err) {
     console.warn("Gagal memuat toko publik:", err);
+    document.getElementById("quotaText").textContent = err.message || "Gagal memuat toko.";
   }
+}
+
+/* =========================================================
+   ToS
+   ========================================================= */
+function openTosModal() {
+  document.getElementById("tosModal").classList.add("open");
 }
 
 /* =========================================================
    INISIALISASI
    ========================================================= */
 async function init() {
-  // Bind checkbox visibility
-  ["payQRIS","payBank","payDana","payGopay","payShopeePay"].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener("change", syncPayFieldsVisibility);
-  });
+  try {
+    ["payQRIS","payBank","payDana","payGopay","payShopeePay"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("change", syncPayFieldsVisibility);
+    });
 
-  if (PUBLIC_SLUG) {
-    await loadPublicStore(PUBLIC_SLUG);
-  } else {
-    const local = await getAllProductsLocal();
-    PRODUCTS = local.length ? local : DEMO_PRODUCTS;
-    await loadStoreProfile();
-    await loadScheduleLocal();
-    await loadQrisLocal();
+    if (PUBLIC_SLUG) {
+      await loadPublicStore(PUBLIC_SLUG);
+      if (!PRODUCTS.length) {
+        PRODUCTS = DEMO_PRODUCTS;
+      }
+    } else {
+      const local = await getAllProductsLocal();
+      PRODUCTS = local.length ? local : DEMO_PRODUCTS;
+      await loadStoreProfile();
+      await loadScheduleLocal();
+      await loadQrisLocal();
+      renderCats(); renderMenu(); updateCartBar();
+      syncTicker(); syncWaModalUI();
+    }
+
+    if (IS_SELLER_PARAM) requestSellerAccess();
+
+    document.getElementById("searchInput").addEventListener("input", renderMenu);
+    if (!STORE.name) applyStoreToUI();
+  } catch (err) {
+    console.error("Init error:", err);
+    PRODUCTS = PRODUCTS.length ? PRODUCTS : DEMO_PRODUCTS;
     renderCats(); renderMenu(); updateCartBar();
-    syncTicker(); syncWaModalUI();
+    document.getElementById("quotaText").textContent =
+      "Gagal memuat. Pastikan toko sudah dipublikasikan.";
   }
-
-  if (IS_SELLER_PARAM) requestSellerAccess();
-
-  document.getElementById("searchInput").addEventListener("input", renderMenu);
-  if (!STORE.name) applyStoreToUI();
 }
 init();
 </script>
