@@ -1211,15 +1211,19 @@ function publishStore() {
 }
 
 async function doPublish() {
-  if (!STORE.slug) return alert("Isi slug toko dulu di Atur Toko.");
-  if (PRODUCTS.length > MAX_FREE_PRODUCTS) {
-    return alert("Maksimal 15 produk gratis.");
-  }
-
   const body = document.getElementById("publishBody");
   body.innerHTML = `<p>Mempublikasikan...</p>`;
 
   try {
+    if (!STORE.slug) throw new Error("Slug toko belum diisi. Buka Atur Toko dulu.");
+    if (!STORE.name) throw new Error("Nama toko belum diisi.");
+    if (PRODUCTS.length > MAX_FREE_PRODUCTS) throw new Error("Maksimal 15 produk gratis.");
+    if (!Array.isArray(STORE.enabledPayments) || STORE.enabledPayments.length === 0) {
+      throw new Error("Minimal 1 metode pembayaran harus diaktifkan.");
+    }
+
+    body.innerHTML = `<p>Mengunggah foto produk...</p>`;
+
     const productsWithKeys = [];
     for (const p of PRODUCTS) {
       let imageKey = null;
@@ -1253,6 +1257,8 @@ async function doPublish() {
       });
     }
 
+    body.innerHTML = `<p>Menyimpan data toko...</p>`;
+
     const payload = {
       slug: STORE.slug,
       name: STORE.name,
@@ -1274,8 +1280,11 @@ async function doPublish() {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(payload)
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Gagal publikasi");
+    const text = await res.text();
+    let data;
+    try { data = JSON.parse(text); } catch { data = { raw: text }; }
+
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}: ${text.slice(0,200)}`);
 
     body.innerHTML = `
       <div class="success-note">
@@ -1284,7 +1293,8 @@ async function doPublish() {
       </div>
     `;
   } catch (err) {
-    body.innerHTML = `<p style="color:#b91c1c;">Gagal publikasi: ${err.message}</p>`;
+    console.error("Publish error:", err);
+    body.innerHTML = `<p style="color:#b91c1c;">Gagal publikasi: ${err.message || err}</p>`;
   }
 }
 
