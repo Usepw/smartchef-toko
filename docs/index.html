@@ -206,6 +206,10 @@
     width: 18px; height: 18px; accent-color: var(--primary);
     margin-top: 1px; flex-shrink: 0;
   }
+  .warn-note {
+    margin-top: 6px; padding: 6px 8px; border-radius: 6px;
+    background: #FEF3C7; color: #92400E; font-size: 11.5px;
+  }
 </style>
 </head>
 <body>
@@ -248,12 +252,12 @@
 
   <div class="ticker">
     <span id="ctaText"></span>
-    <a id="ctaLink" href="https://smartchef.my.id/?ref=toko-footer" target="_blank" rel="noreferrer">Coba →</a>
+    <a id="ctaLink" href="https://smartchef.my.id/?ref=toko-bikin-toko" target="_blank" rel="noreferrer">Bikin toko sendiri →</a>
   </div>
 
   <footer class="footer">
-    <a href="https://smartchef.my.id/?ref=toko-gratis" target="_blank" rel="noreferrer">Bikin toko WA gratis di SmartChef →</a><br />
-    <a href="https://chefwarman.my.id/?ref=toko-edukasi" target="_blank" rel="noreferrer">Edukasi &amp; resep dapur di ChefWarman →</a>
+    <a href="https://smartchef.my.id/?ref=toko-gratis" target="_blank" rel="noreferrer">Bikin toko online gratis di SmartChef →</a><br />
+    <a href="https://lp-persiapan.smartchef.my.id/?ref=toko-persiapan" target="_blank" rel="noreferrer">Aplikasi Tim Persiapan Dapur →</a>
     <div style="margin-top:10px;font-size:11.5px;color:var(--muted);">
       <a href="#" class="report-link" onclick="reportStore();return false;">🚩 Laporkan Toko</a>
       &nbsp;·&nbsp;
@@ -268,7 +272,7 @@
 
 <button class="cart-bar" id="cartBar" onclick="openCheckoutModal()">
   <span id="cartSummary">Keranjang kosong (0 item)</span>
-  <span>Checkout WA →</span>
+  <span>Checkout →</span>
 </button>
 
 <!-- Modal PIN Penjual -->
@@ -335,7 +339,7 @@
   </div>
 </div>
 
-<!-- Modal Produk (Create/Update) -->
+<!-- Modal Produk -->
 <div class="backdrop" id="productModal">
   <div class="modal">
     <h3 id="productModalTitle" style="margin:0 0 10px;">Tambah Produk (maks 15)</h3>
@@ -418,7 +422,7 @@
       </select>
     </div>
     <div class="field"><label>Teks CTA Manual</label>
-      <input id="manualCta" type="text" value="Punya usaha kuliner? Bikin toko WA gratis di smartchef.my.id" oninput="syncTicker(); drawWaPoster();" />
+      <input id="manualCta" type="text" value="Punya usaha kuliner? Bikin toko online gratis di smartchef.my.id" oninput="syncTicker(); drawWaPoster();" />
     </div>
     <div class="canvas-wrap"><canvas id="waCanvas" width="720" height="1280"></canvas></div>
     <div class="actions">
@@ -465,6 +469,7 @@
       <p><strong>4. Hak Admin.</strong> SmartChef berhak menonaktifkan toko tanpa pemberitahuan jika ada laporan pelanggaran.</p>
       <p><strong>5. Pelaporan.</strong> Pelanggaran dapat dilaporkan via tombol <strong>🚩 Laporkan Toko</strong> atau email ke <code>chefwarman131@gmail.com</code>.</p>
       <p><strong>6. Hukum.</strong> Pelanggaran berat dapat dilaporkan ke pihak berwenang.</p>
+      <p><strong>7. Pembayaran.</strong> Pembayaran dilakukan <strong>langsung kepada penjual</strong>. SmartChef hanya menyediakan alat dan bukan penerima pembayaran.</p>
     </div>
     <div class="actions">
       <button class="btn-primary" onclick="closeModal('tosModal')">Tutup</button>
@@ -498,13 +503,13 @@ const STORE = {
 };
 
 const WA_DAYS = [
-  { head: "MENU HARI INI READY", sub: "Pesan sebelum jam 11.00 WIB", cta: "Klaim toko WA UMKM di smartchef.my.id" },
-  { head: "PALING SERING DI-REPEAT", sub: "Menu favorit pelanggan setia", cta: "Tips & standar dapur di chefwarman.my.id" },
-  { head: "SLOT PRE-ORDER DIBUKA", sub: "Batch terbatas, langsung amankan kuota", cta: "Buat katalog WA gratis di smartchef.my.id" },
-  { head: "STOK KULKAS ANTI RIBET", sub: "Frozen homemade siap goreng/kukus", cta: "Edukasi F&B praktis di chefwarman.my.id" },
-  { head: "MAKAN SIANG TIM KANTOR", sub: "Bisa request catatan tanpa pedas", cta: "Checkout WA + QRIS/DANA di smartchef.my.id" },
-  { head: "TEMAN KUMPUL KELUARGA", sub: "Order via WA, konfirmasi cepat", cta: "Bangun lead magnet F&B di smartchef.my.id" },
-  { head: "SIAPKAN MENU PEKAN DEPAN", sub: "Simpan kontak & jadwalkan PO", cta: "Gabung ekosistem SmartChef & ChefWarman" }
+  { head: "MENU HARI INI READY", sub: "Pesan sebelum jam 11.00 WIB", cta: "Pesan sekarang, bayar langsung ke penjual" },
+  { head: "PALING SERING DI-REPEAT", sub: "Menu favorit pelanggan setia", cta: "Tips dapur praktis di smartchef.my.id" },
+  { head: "SLOT PRE-ORDER DIBUKA", sub: "Batch terbatas, langsung amankan kuota", cta: "Bikin toko online gratis di smartchef.my.id" },
+  { head: "STOK KULKAS ANTI RIBET", sub: "Frozen homemade siap goreng/kukus", cta: "Ide bekal & frozen homemade" },
+  { head: "MAKAN SIANG TIM KANTOR", sub: "Bisa request catatan tanpa pedas", cta: "Pesan via WA toko, bayar QRIS/DANA langsung ke penjual" },
+  { head: "TEMAN KUMPUL KELUARGA", sub: "Order via WA, konfirmasi cepat", cta: "Order keluarga via WA toko" },
+  { head: "SIAPKAN MENU PEKAN DEPAN", sub: "Simpan kontak & jadwalkan PO", cta: "Simpan kontak & jadwalkan PO" }
 ];
 
 const CATEGORIES = ["Semua", "Paket Nasi", "Frozen", "Pre-Order", "Minuman"];
@@ -849,7 +854,7 @@ function renderMenu() {
     </div>`;
   }).join("");
   document.getElementById("quotaText").innerHTML =
-    `Paket Gratis: <strong>${PRODUCTS.length} / ${MAX_FREE_PRODUCTS} produk</strong> · Bukti bayar dikirim ke WA`;
+    `Paket Gratis: <strong>${PRODUCTS.length} / ${MAX_FREE_PRODUCTS} produk</strong> · Pembayaran langsung ke penjual`;
 }
 
 function addItem(id) { cart[id] = (cart[id] || 0) + 1; updateCartBar(); }
@@ -891,6 +896,10 @@ function renderPayInfo() {
     </div>
     <strong>${m}:</strong> ${detail}<br>
     <small>${STORE.paymentNote || ""}</small>
+    <div class="warn-note">
+      ⚠️ Pembayaran <strong>langsung ke penjual</strong> (${STORE.name || "toko"}).
+      SmartChef hanya menyediakan alat, bukan penerima pembayaran.
+    </div>
   `;
   const img = document.getElementById("qrPreview");
   if (m === "QRIS" && STORE.qrisUrl) {
@@ -1179,13 +1188,13 @@ async function drawWaPoster() {
   ctx.fillRect(0, 1148, 720, 74);
   ctx.fillStyle = "#FFFFFF";
   ctx.font = "700 26px sans-serif";
-  ctx.fillText(getActiveCta(), 32, 1194);
+  wrapText(ctx, getActiveCta(), 32, 1194, 656, 32);
 
   ctx.fillStyle = "#0B1920";
   ctx.fillRect(0, 1222, 720, 58);
   ctx.fillStyle = "#CBD5E1";
   ctx.font = "500 22px sans-serif";
-  ctx.fillText("toko.smartchef.my.id · smartchef.my.id · chefwarman.my.id", 32, 1259);
+  ctx.fillText("toko.smartchef.my.id · smartchef.my.id", 32, 1259);
 }
 
 function downloadWaPoster() {
