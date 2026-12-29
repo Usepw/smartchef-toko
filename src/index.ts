@@ -8,6 +8,14 @@ export interface Env {
   ADMIN_KEY?: string;
 }
 
+function normalizeWA(raw: string): string {
+  let s = String(raw || "").replace(/\D/g, "");
+  if (!s) return "";
+  if (s.startsWith("0")) s = "62" + s.slice(1);
+  if (!s.startsWith("62")) s = "62" + s;
+  return s;
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
