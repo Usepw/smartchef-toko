@@ -148,6 +148,152 @@ export default {
       }
     }
 
+    /* ===== POST /api/leads — Unified Lead Capture ===== */
+if (path === "/api/leads" && request.method === "POST") {
+  try {
+    const b = await request.json<any>();
+    const name = String(b.name || "").trim();
+    const waNumber = normalizeWA(b.waNumber || b.wa || "");
+    if (!waNumber) {
+      return Response.json({ error: "Nomor WhatsApp wajib diisi" }, { status: 400, headers: corsHeaders });
+    }
+    const meta = b.metadata && typeof b.metadata === "object" ? b.metadata : {};
+    const utm = {
+      utm_source: b.utm_source || meta.utm_source || "",
+      utm_medium: b.utm_medium || meta.utm_medium || "",
+      utm_campaign: b.utm_campaign || meta.utm_campaign || ""
+    };
+    const page = b.page || meta.page || "";
+    const referrer = b.referrer || request.headers.get("referer") || meta.referrer || "";
+    const web = b.web || meta.web || "";
+    const source = b.source || "unknown";
+    const campaign = b.campaign || meta.campaign || "";
+    const tagsArr = Array.isArray(b.tags) ? b.tags : [];
+    const tagsJson = tagsArr.length ? JSON.stringify(tagsArr) : "";
+
+    const existing = await env.DB.prepare("SELECT * FROM leads WHERE wa_number = ?").bind(waNumber).first<any>();
+    let leadId = "";
+    if (existing) {
+      leadId = existing.id;
+      let mergedTags: string[] = [];
+      try { mergedTags = existing.tags ? JSON.parse(existing.tags) : []; } catch {}
+      for (const t of tagsArr) if (!mergedTags.includes(t)) mergedTags.push(t);
+      await env.DB.prepare(`
+        UPDATE leads SET
+          name = COALESCE(NULLIF(?, ''), name),
+          email = COALESCE(NULLIF(?, ''), email),
+          business_name = COALESCE(NULLIF(?, ''), business_name),
+          city = COALESCE(NULLIF(?, ''), city),
+          business_type = COALESCE(NULLIF(?, ''), business_type),
+          tags = COALESCE(NULLIF(?, ''), tags),
+          notes = COALESCE(NULLIF(?, ''), notes),
+          last_touch_at = CURRENT_TIMESTAMP,
+          updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `).bind(
+        name, b.email || "", b.businessName || "", b.city || "",
+        b.businessType || "", JSON.stringify(mergedTags), b.notes || "", leadId
+      ).run();
+    } else {
+      leadId = "lead_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      await env.DB.prepare(`
+        INSERT INTO leads (id, name, wa_number, email, business_name, city, business_type, source, web, campaign, status, tags, notes, metadata, created_at, updated_at, last_touch_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      `).bind(
+        leadId, name, waNumber, b.email || "", b.businessName || "",
+        b.city || "", b.businessType || "", source, web, campaign,
+        tagsJson, b.notes || "", JSON.stringify(meta)
+      ).run();
+    }
+    await env.DB.prepare(`
+      INSERT INTO lead_events (lead_id, source, web, campaign, page, referrer, utm_source, utm_medium, utm_campaign, metadata)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).bind(
+      leadId, source, web, campaign, page, referrer,
+      utm.utm_source, utm.utm_medium, utm.utm_campaign, JSON.stringify(meta)
+    ).run();
+    return Response.json({ ok: true, leadId, isNew: !existing }, { headers: corsHeaders });
+  } catch (err: any) {
+    return Response.json({ error: "leads gagal: " + err.message }, { status: 500, headers: corsHeaders });
+  }
+}
+
+/* ===== GET /api/admin/leads ===== */
+if (path === "/api/admin/leads" && request.method === "GET") {
+  const adminKey = request.headers.get("x-admin-key");
+  if (!env.ADMIN_KEY || adminKey !== env.ADMIN_KEY) {
+    return Response.json({ error: "forbidden" }, { status: 403, headers: corsHeaders });
+  }
+  try {
+    const q = (url.searchParams.get("q") || "").toLowerCase().trim();
+    const source = url.searchParams.get("source") || "";
+    const status = url.searchParams.get("status") || "";
+    const limit = Math.min(500, Number(url.searchParams.get("limit") || 200));
+    let sql = "SELECT * FROM leads WHERE 1=1";
+    const binds: any[] = [];
+    if (source) { sql += " AND source = ?"; binds.push(source); }
+    if (status) { sql += " AND status = ?"; binds.push(status); }
+    if (q) {
+      sql += " AND (lower(name) LIKE ? OR lower(business_name) LIKE ? OR lower(city) LIKE ? OR wa_number LIKE ? OR lower(email) LIKE ?)";
+      const like = "%" + q + "%";
+      binds.push(like, like, like, "%" + q + "%", like);
+    }
+    sql += " ORDER BY COALESCE(last_touch_at, created_at) DESC LIMIT ?";
+    binds.push(limit);
+    const rows = await env.DB.prepare(sql).bind(...binds).all();
+
+    const statsBySource = await env.DB.prepare("SELECT source, COUNT(*) as count FROM leads GROUP BY source ORDER BY count DESC").all();
+    const statsByStatus = await env.DB.prepare("SELECT status, COUNT(*) as count FROM leads GROUP BY status").all();
+    return Response.json({
+      leads: rows.results || [],
+      stats: { bySource: statsBySource.results || [], byStatus: statsByStatus.results || [] }
+    }, { headers: corsHeaders });
+  } catch (err: any) {
+    return Response.json({ error: "leads gagal: " + err.message }, { status: 500, headers: corsHeaders });
+  }
+}
+
+/* ===== GET /api/admin/leads/:id ===== */
+const leadDetailMatch = path.match(/^\/api\/admin\/leads\/([^/]+)$/);
+if (leadDetailMatch && request.method === "GET") {
+  const adminKey = request.headers.get("x-admin-key");
+  if (!env.ADMIN_KEY || adminKey !== env.ADMIN_KEY) {
+    return Response.json({ error: "forbidden" }, { status: 403, headers: corsHeaders });
+  }
+  const leadId = decodeURIComponent(leadDetailMatch[1]);
+  const lead = await env.DB.prepare("SELECT * FROM leads WHERE id = ?").bind(leadId).first<any>();
+  if (!lead) return Response.json({ error: "not found" }, { status: 404, headers: corsHeaders });
+  const events = await env.DB.prepare("SELECT * FROM lead_events WHERE lead_id = ? ORDER BY created_at DESC").bind(leadId).all();
+  return Response.json({ lead, events: events.results || [] }, { headers: corsHeaders });
+}
+
+/* ===== POST /api/admin/leads/:id/update ===== */
+const leadUpdateMatch = path.match(/^\/api\/admin\/leads\/([^/]+)\/update$/);
+if (leadUpdateMatch && request.method === "POST") {
+  const adminKey = request.headers.get("x-admin-key");
+  if (!env.ADMIN_KEY || adminKey !== env.ADMIN_KEY) {
+    return Response.json({ error: "forbidden" }, { status: 403, headers: corsHeaders });
+  }
+  try {
+    const leadId = decodeURIComponent(leadUpdateMatch[1]);
+    const b = await request.json<any>();
+    const updates: string[] = [];
+    const binds: any[] = [];
+    if (b.status !== undefined) { updates.push("status = ?"); binds.push(String(b.status)); }
+    if (b.notes !== undefined) { updates.push("notes = ?"); binds.push(String(b.notes)); }
+    if (b.tags !== undefined) { updates.push("tags = ?"); binds.push(JSON.stringify(b.tags)); }
+    if (b.owner !== undefined) { updates.push("owner = ?"); binds.push(String(b.owner)); }
+    if (!updates.length) return Response.json({ error: "tidak ada perubahan" }, { status: 400, headers: corsHeaders });
+    updates.push("updated_at = CURRENT_TIMESTAMP");
+    binds.push(leadId);
+    await env.DB.prepare(`UPDATE leads SET ${updates.join(", ")} WHERE id = ?`).bind(...binds).run();
+    const updated = await env.DB.prepare("SELECT * FROM leads WHERE id = ?").bind(leadId).first<any>();
+    return Response.json({ ok: true, lead: updated }, { headers: corsHeaders });
+  } catch (err: any) {
+    return Response.json({ error: "update gagal: " + err.message }, { status: 500, headers: corsHeaders });
+  }
+}
+    
     // GET /api/stores/:slug
     const storeMatch = path.match(/^\/api\/stores\/([^/]+)$/);
     if (storeMatch && request.method === "GET") {
