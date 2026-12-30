@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Admin Dashboard — SmartChef Toko</title>
+<style>
+  :root {
+    --primary: #0F4C5C;
+    --primary-soft: #E6F1F4;
+    --accent: #E36414;
+    --success: #10B981;
+    --bg: #F8FAFC;
+    --card: #FFFFFF;
+    --text: #0F172A;
+    --muted: #475569;
+    --border: #E2E8EC;
+    --danger: #B91C1C;
+    --danger-soft: #FEE2E2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px 14px 60px; }
+  .topbar {
+    background: linear-gradient(135deg, var(--primary), #1b2832);
+    color: #fff; border-radius: 16px; padding: 16px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .topbar h1 { margin: 0; font-size: 18px; }
+  .topbar small { opacity: .85; font-size: 11.5px; }
+  .btn {
+    border: none; border-radius: 10px; padding: 9px 12px;
+    font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-teal { background: var(--primary); color: #fff; }
+  .btn-ghost { background: #fff; color: var(--primary); border: 1px solid var(--border); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-sm { padding: 6px 9px; font-size: 11.5px; border-radius: 8px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px; margin-top: 14px;
+  }
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 14px; }
+  @media (min-width: 560px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+  .stat {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px; text-align: center;
+  }
+  .stat .num { font-size: 20px; font-weight: 800; color: var(--primary); }
+  .stat .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .tabs { display: flex; gap: 8px; margin-top: 16px; }
+  .tab {
+    flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+    background: #fff; font-weight: 700; font-size: 12.5px; cursor: pointer;
+  }
+  .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .row-item {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px;
+  }
+  .row-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+  .name { font-weight: 700; font-size: 14.5px; }
+  .sub { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+  .badge {
+    font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+  }
+  .badge.active { background: #D1FAE5; color: #065F46; }
+  .badge.inactive { background: var(--danger-soft); color: var(--danger); }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .field { margin-top: 10px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .field input {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+    border-radius: 10px; font-size: 14px;
+  }
+  .hidden { display: none !important; }
+  .empty { text-align: center; color: var(--muted); font-size: 12.5px; padding: 24px 0; }
+  .search {
+    width: 100%; padding: 9px 12px; border: 1px solid var(--border);
+    border-radius: 10px; font-size: 13px; margin-top: 10px;
+  }
+  a.link { color: var(--primary); text-decoration: none; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- LOGIN ADMIN -->
+  <div id="loginView">
+    <div class="topbar">
+      <div>
+        <h1>Admin SmartChef Toko</h1>
+        <small>Masukkan Admin Key untuk melanjutkan</small>
+      </div>
+    </div>
+    <div class="card">
+      <div class="field">
+        <label>Admin Key</label>
+        <input id="adminKeyInput" type="password" placeholder="Masukkan admin key" />
+      </div>
+      <div class="actions" style="margin-top:14px;">
+        <button class="btn btn-primary" style="flex:1;" onclick="loginAdmin()">Masuk</button>
+      </div>
+      <p style="font-size:11px;color:var(--muted);margin-top:10px;">
+        Key disimpan sementara di sesi browser ini saja dan tidak ditulis di kode.
+      </p>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashView" class="hidden">
+    <div class="topbar">
+      <div>
+        <h1>Admin SmartChef Toko</h1>
+        <small id="lastUpdated">Memuat data...</small>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-ghost btn-sm" onclick="loadAll()">Refresh</button>
+        <button class="btn btn-ghost btn-sm" onclick="logoutAdmin()">Keluar</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="num" id="stStores">-</div><div class="lbl">Total Toko</div></div>
+      <div class="stat"><div class="num" id="stActive">-</div><div class="lbl">Toko Aktif</div></div>
+      <div class="stat"><div class="num" id="stLeads">-</div><div class="lbl">Total Leads</div></div>
+      <div class="stat"><div class="num" id="stProducts">-</div><div class="lbl">Total Produk</div></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" id="tabStores" onclick="switchTab('stores')">Toko</button>
+      <button class="tab" id="tabLeads" onclick="switchTab('leads')">Leads (CRM)</button>
+    </div>
+
+    <!-- TAB STORES -->
+    <div id="storesPanel">
+      <input class="search" id="searchStores" placeholder="Cari nama toko, slug, atau WA..." oninput="renderStores()" />
+      <div class="actions" style="margin-top:8px;">
+        <button class="btn btn-ghost btn-sm" onclick="exportCSV('stores')">Export CSV Toko</button>
+      </div>
+      <div class="list" id="storesList"></div>
+    </div>
+
+    <!-- TAB LEADS -->
+    <div id="leadsPanel" class="hidden">
+      <input class="search" id="searchLeads" placeholder="Cari nama, usaha, kota, WA..." oninput="renderLeads()" />
+      <div class="actions" style="margin-top:8px;">
+        <button class="btn btn-ghost btn-sm" onclick="exportCSV('leads')">Export CSV Leads</button>
+      </div>
+      <div class="list" id="leadsList"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const API_BASE = "https://toko.smartchef.my.id";
+const FRONTEND_BASE = "https://usepw.github.io/smartchef-toko/";
+
+let ADMIN_KEY = sessionStorage.getItem("sc_admin_key") || "";
+let STORES = [];
+let LEADS = [];
+
+/* ================= LOGIN ================= */
+async function loginAdmin() {
+  const key = document.getElementById("adminKeyInput").value.trim();
+  if (!key) return alert("Masukkan Admin Key.");
+  ADMIN_KEY = key;
+  const ok = await loadAll();
+  if (ok) {
+    sessionStorage.setItem("sc_admin_key", key);
+    document.getElementById("loginView").classList.add("hidden");
+    document.getElementById("dashView").classList.remove("hidden");
+  }
+}
+function logoutAdmin() {
+  sessionStorage.removeItem("sc_admin_key");
+  location.reload();
+}
+
+/* ================= FETCH ================= */
+async function apiGet(path) {
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: { "x-admin-key": ADMIN_KEY }
+  });
+  if (!res.ok) {
+    if (res.status === 403) throw new Error("Admin Key salah / tidak diizinkan.");
+    throw new Error(`HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+async function loadAll() {
+  try {
+    const [leadsRes, storesRes] = await Promise.all([
+      apiGet("/api/admin/leads"),
+      apiGet("/api/admin/stores")
+    ]);
+    LEADS = leadsRes.leads || [];
+    STORES = storesRes.stores || [];
+
+    document.getElementById("lastUpdated").textContent =
+      "Diperbarui: " + new Date().toLocaleTimeString("id-ID");
+
+    updateStats();
+    renderStores();
+    renderLeads();
+    return true;
+  } catch (err) {
+    if (document.getElementById("loginView").classList.contains("hidden")) {
+      alert("Gagal memuat: " + err.message);
+    } else {
+      alert("Login gagal: " + err.message);
+    }
+    return false;
+  }
+}
+
+function updateStats() {
+  const active = STORES.filter(s => Number(s.is_active) !== 0).length;
+  const products = STORES.reduce((sum, s) => sum + Number(s.product_count || 0), 0);
+  document.getElementById("stStores").textContent = STORES.length;
+  document.getElementById("stActive").textContent = active;
+  document.getElementById("stLeads").textContent = LEADS.length;
+  document.getElementById("stProducts").textContent = products;
+}
+
+/* ================= TABS ================= */
+function switchTab(tab) {
+  const isStores = tab === "stores";
+  document.getElementById("storesPanel").classList.toggle("hidden", !isStores);
+  document.getElementById("leadsPanel").classList.toggle("hidden", isStores);
+  document.getElementById("tabStores").classList.toggle("active", isStores);
+  document.getElementById("tabLeads").classList.toggle("active", !isStores);
+}
+
+/* ================= RENDER STORES ================= */
+function renderStores() {
+  const q = (document.getElementById("searchStores").value || "").toLowerCase().trim();
+  const list = STORES.filter(s => {
+    const hay = `${s.id} ${s.name} ${s.wa_number || ""} ${s.address || ""}`.toLowerCase();
+    return !q || hay.includes(q);
+  });
+  const el = document.getElementById("storesList");
+  if (!list.length) {
+    el.innerHTML = `<div class="empty">Belum ada toko atau tidak cocok pencarian.</div>`;
+    return;
+  }
+  el.innerHTML = list.map(s => {
+    const isActive = Number(s.is_active) !== 0;
+    const wa = (s.wa_number || "").replace(/\D/g, "");
+    return `
+      <div class="row-item">
+        <div class="row-top">
+          <div>
+            <div class="name">${escapeHtml(s.name || s.id)}</div>
+            <div class="sub">
+              Slug: <strong>${escapeHtml(s.id)}</strong> · Produk: ${s.product_count || 0}<br>
+              WA: ${wa ? `<a class="link" href="https://wa.me/${wa}" target="_blank">${escapeHtml(s.wa_number)}</a>` : "-"}
+            </div>
+          </div>
+          <span class="badge ${isActive ? "active" : "inactive"}">
+            ${isActive ? "Aktif" : "Nonaktif"}
+          </span>
+        </div>
+        <div class="actions">
+          <a class="btn btn-teal btn-sm" style="text-decoration:none;"
+             href="${FRONTEND_BASE}?toko=${encodeURIComponent(s.id)}" target="_blank">Lihat Toko</a>
+          <a class="btn btn-ghost btn-sm" style="text-decoration:none;"
+             href="${FRONTEND_BASE}?seller=1&slug=${encodeURIComponent(s.id)}" target="_blank">Kelola Penjual</a>
+          ${isActive
+            ? `<button class="btn btn-danger btn-sm" onclick="takedown('${s.id}', 0)">Nonaktifkan</button>`
+            : `<button class="btn btn-primary btn-sm" onclick="takedown('${s.id}', 1)">Aktifkan</button>`
+          }
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+async function takedown(slug, isActive) {
+  const label = isActive ? "mengaktifkan kembali" : "menonaktifkan";
+  if (!confirm(`Yakin ${label} toko "${slug}"?`)) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/admin/takedown`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-admin-key": ADMIN_KEY
+      },
+      body: JSON.stringify({ slug, isActive })
+    });
+    const j = await res.json();
+    if (!res.ok) throw new Error(j.error || "Gagal");
+    await loadAll();
+  } catch (err) {
+    alert("Gagal: " + err.message);
+  }
+}
+
+/* ================= RENDER LEADS ================= */
+function renderLeads() {
+  const q = (document.getElementById("searchLeads").value || "").toLowerCase().trim();
+  const list = LEADS.filter(l => {
+    const hay = `${l.name || ""} ${l.business_name || ""} ${l.city || ""} ${l.wa_number || ""} ${l.business_type || ""}`.toLowerCase();
+    return !q || hay.includes(q);
+  });
+  const el = document.getElementById("leadsList");
+  if (!list.length) {
+    el.innerHTML = `<div class="empty">Belum ada lead masuk atau tidak cocok pencarian.</div>`;
+    return;
+  }
+  el.innerHTML = list.map(l => {
+    const wa = (l.wa_number || "").replace(/\D/g, "");
+    return `
+      <div class="row-item">
+        <div class="row-top">
+          <div>
+            <div class="name">${escapeHtml(l.name || "-")}</div>
+            <div class="sub">
+              Usaha: <strong>${escapeHtml(l.business_name || "-")}</strong> · ${escapeHtml(l.business_type || "-")}<br>
+              Kota: ${escapeHtml(l.city || "-")} · Sumber: ${escapeHtml(l.source || "-")}
+            </div>
+          </div>
+          <span class="badge active" style="background:#E6F1F4;color:#0F4C5C;">${formatDate(l.created_at)}</span>
+        </div>
+        <div class="actions">
+          ${wa ? `<a class="btn btn-primary btn-sm" style="text-decoration:none;"
+                   href="https://wa.me/${wa}" target="_blank">Hubungi WA</a>` : ""}
+          <button class="btn btn-ghost btn-sm" onclick="copyText('${wa}')">Salin No WA</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function copyText(text) {
+  if (!text) return alert("Tidak ada nomor.");
+  navigator.clipboard.writeText(text).then(() => alert("Disalin: " + text));
+}
+
+/* ================= EXPORT CSV ================= */
+function downloadCSV(filename, rows) {
+  const csv = rows.map(r =>
+    r.map(v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`).join(",")
+  ).join("\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+function exportCSV(type) {
+  if (type === "stores") {
+    const rows = [["slug","nama","wa","alamat","aktif","jumlah_produk","created_at"]];
+    STORES.forEach(s => rows.push([
+      s.id, s.name, s.wa_number, s.address,
+      Number(s.is_active) !== 0 ? "ya" : "tidak",
+      s.product_count || 0, s.created_at
+    ]));
+    downloadCSV("smartchef-stores.csv", rows);
+  } else {
+    const rows = [["nama","wa","nama_usaha","kota","jenis_usaha","email","source","created_at"]];
+    LEADS.forEach(l => rows.push([
+      l.name, l.wa_number, l.business_name, l.city,
+      l.business_type, l.email, l.source, l.created_at
+    ]));
+    downloadCSV("smartchef-leads.csv", rows);
+  }
+}
+
+/* ================= HELPERS ================= */
+function escapeHtml(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+function formatDate(d) {
+  if (!d) return "-";
+  try {
+    const dt = new Date(d.replace(" ", "T") + "Z");
+    if (isNaN(dt)) return d;
+    return dt.toLocaleDateString("id-ID", { day: "2-digit", month: "short" });
+  } catch { return d; }
+}
+
+/* ================= INIT ================= */
+async function init() {
+  if (ADMIN_KEY) {
+    const ok = await loadAll();
+    if (ok) {
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("dashView").classList.remove("hidden");
+    } else {
+      sessionStorage.removeItem("sc_admin_key");
+    }
+  }
+}
+init();
+</script>
+</body>
+</html>
