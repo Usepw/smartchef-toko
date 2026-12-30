@@ -279,7 +279,7 @@
 <div class="backdrop" id="pinModal">
   <div class="modal">
     <h3 style="margin:0 0 10px;">Masuk Mode Penjual</h3>
-    <p style="font-size:12.5px;color:var(--muted);">Masukkan PIN penjual untuk mengelola toko dan membuat materi promosi.</p>
+    <p style="font-size:12.5px;color:var(--muted);" id="pinHint">Masukkan PIN penjual untuk mengelola toko dan membuat materi promosi.</p>
     <div class="field">
       <label>PIN</label>
       <input id="pinInput" type="password" inputmode="numeric" placeholder="PIN" />
@@ -485,6 +485,14 @@ const DB_NAME = "smartchef_toko_local";
 const DB_VER = 3;
 const ADMIN_EMAIL = "chefwarman131@gmail.com";
 
+const URL_PARAMS = new URLSearchParams(location.search);
+const IS_SELLER_PARAM = URL_PARAMS.has("seller");
+const PUBLIC_SLUG = URL_PARAMS.get("toko");
+const SELLER_SLUG_PARAM = URL_PARAMS.get("slug");
+let SELLER_SLUG = SELLER_SLUG_PARAM || sessionStorage.getItem("sellerSlug") || "";
+let OWNER_TOKEN = sessionStorage.getItem("sellerToken") || "";
+let IS_SELLER = false;
+
 const STORE = {
   name: "",
   initials: "",
@@ -522,10 +530,6 @@ let waSchedule = Array.from({ length: 7 }, (_, i) => ({
   subtext: WA_DAYS[i].sub,
   cta: WA_DAYS[i].cta
 }));
-
-const IS_SELLER_PARAM = new URLSearchParams(location.search).has("seller");
-const PUBLIC_SLUG = new URLSearchParams(location.search).get("toko");
-let IS_SELLER = false;
 
 const fmt = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
 
@@ -636,7 +640,7 @@ async function loadStoreProfile() {
   if (saved) {
     Object.assign(STORE, saved);
     applyStoreToUI();
-  } else if (IS_SELLER) {
+  } else if (IS_SELLER && !SELLER_SLUG) {
     document.getElementById("storeSetupModal").classList.add("open");
   }
 }
@@ -732,9 +736,35 @@ function requestSellerAccess() {
   document.getElementById("pinModal").classList.add("open");
 }
 
-function verifyPin() {
-  const val = document.getElementById("pinInput").value.trim();
-  if (val !== MASTER_PIN) {
+async function verifyPin() {
+  const pin = document.getElementById("pinInput").value.trim();
+  if (!pin) return alert("PIN wajib diisi.");
+
+  if (SELLER_SLUG) {
+    try {
+      const res = await fetch(`${API_BASE}/api/stores/login`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ slug: SELLER_SLUG, pin })
+      });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j.error || "Login gagal");
+
+      OWNER_TOKEN = j.ownerToken || "";
+      sessionStorage.setItem("sellerToken", OWNER_TOKEN);
+      sessionStorage.setItem("sellerSlug", SELLER_SLUG);
+      sessionStorage.setItem("sellerUnlocked", "1");
+      IS_SELLER = true;
+      closeModal("pinModal");
+      showSellerControls();
+      await syncStoreFromServer();
+    } catch (err) {
+      alert("Login gagal: " + err.message);
+    }
+    return;
+  }
+
+  if (pin !== MASTER_PIN) {
     alert("PIN salah.");
     return;
   }
@@ -755,7 +785,11 @@ function showSellerControls() {
 
 function logoutSeller() {
   sessionStorage.removeItem("sellerUnlocked");
+  sessionStorage.removeItem("sellerToken");
+  sessionStorage.removeItem("sellerSlug");
   IS_SELLER = false;
+  OWNER_TOKEN = "";
+  SELLER_SLUG = "";
   document.getElementById("sellerAddBtn").classList.add("hidden");
   document.getElementById("sellerSettingsBtn").classList.add("hidden");
   document.getElementById("sellerPublishBtn").classList.add("hidden");
@@ -976,7 +1010,7 @@ function sendWA() {
 }
 
 /* =========================================================
-   LAPORAN (mailto admin)
+   LAPORAN
    ========================================================= */
 function reportStore() {
   const subject = encodeURIComponent(`Laporan Toko - ${STORE.name || "Toko"} (${STORE.slug || "-"})`);
@@ -1384,7 +1418,7 @@ async function doPublish() {
         try {
           const resp = await fetch(`${API_BASE}/api/stores/${STORE.slug}/upload-image`, {
             method: "POST",
-            headers: { "content-type": "application/json" },
+            headers: { "content-type": "application/json", "x-owner-token": OWNER_TOKEN || "" },
             body: JSON.stringify({
               productId: p.id,
               filename: `${p.id}.jpg`,
@@ -1430,7 +1464,7 @@ async function doPublish() {
 
     const res = await fetch(`${API_BASE}/api/stores/publish`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", "x-owner-token": OWNER_TOKEN || "" },
       body: JSON.stringify(payload)
     });
     const text = await res.text();
@@ -1497,7 +1531,7 @@ async function sharePublicLink() {
 }
 
 /* =========================================================
-   MODE PEMBELI (FETCH DARI API)
+   MODE PEMBELI / SINKRONISASI
    ========================================================= */
 async function loadPublicStore(slug) {
   try {
@@ -1537,6 +1571,45 @@ async function loadPublicStore(slug) {
   }
 }
 
+async function syncStoreFromServer() {
+  if (!SELLER_SLUG) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/stores/${encodeURIComponent(SELLER_SLUG)}`);
+    if (!res.ok) return;
+    const d = await res.json();
+    STORE.slug = d.id;
+    STORE.name = d.name || STORE.name;
+    STORE.initials = d.initials || STORE.initials;
+    STORE.hours = d.hours || "";
+    STORE.address = d.address || "";
+    STORE.waNumber = d.wa_number || "";
+    STORE.enabledPayments = d.enabled_payments ? JSON.parse(d.enabled_payments) : [];
+    STORE.bank = d.bank || "";
+    STORE.dana = d.dana || "";
+    STORE.gopay = d.gopay || "";
+    STORE.shopeepay = d.shopeepay || "";
+    STORE.paymentNote = d.payment_note || STORE.paymentNote;
+    await saveSettingLocal("storeProfile", STORE);
+
+    PRODUCTS = (d.products || []).map(p => ({
+      id: p.id,
+      name: p.name,
+      cat: p.category || p.cat || "Menu",
+      price: p.price,
+      status: p.status,
+      desc: p.description || p.desc || "",
+      imageDataUrl: "",
+      imageUrl: p.image_key ? `${API_BASE}/media/${p.image_key}` : ""
+    }));
+
+    applyStoreToUI();
+    renderMenu();
+    updateCartBar();
+  } catch (err) {
+    console.warn("syncStoreFromServer gagal:", err);
+  }
+}
+
 /* =========================================================
    ToS
    ========================================================= */
@@ -1556,9 +1629,17 @@ async function init() {
 
     if (PUBLIC_SLUG) {
       await loadPublicStore(PUBLIC_SLUG);
-      if (!PRODUCTS.length) {
-        PRODUCTS = DEMO_PRODUCTS;
+      if (!PRODUCTS.length) PRODUCTS = DEMO_PRODUCTS;
+    } else if (SELLER_SLUG) {
+      await loadScheduleLocal();
+      await loadQrisLocal();
+      if (sessionStorage.getItem("sellerUnlocked") === "1") {
+        IS_SELLER = true;
+        showSellerControls();
+        await syncStoreFromServer();
       }
+      renderCats(); renderMenu(); updateCartBar();
+      syncTicker(); syncWaModalUI();
     } else {
       const local = await getAllProductsLocal();
       PRODUCTS = local.length ? local : DEMO_PRODUCTS;
