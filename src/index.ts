@@ -293,6 +293,43 @@ if (leadUpdateMatch && request.method === "POST") {
     return Response.json({ error: "update gagal: " + err.message }, { status: 500, headers: corsHeaders });
   }
 }
+
+/* ===== GET /api/admin/leads ===== */
+if (path === "/api/admin/leads" && request.method === "GET") {
+  const adminKey = request.headers.get("x-admin-key");
+  if (!env.ADMIN_KEY || adminKey !== env.ADMIN_KEY) {
+    return Response.json({ error: "forbidden" }, { status: 403, headers: corsHeaders });
+  }
+  try {
+    const rows = await env.DB.prepare(
+      "SELECT * FROM leads ORDER BY created_at DESC LIMIT 500"
+    ).all();
+    return Response.json({ leads: rows.results || [] }, { headers: corsHeaders });
+  } catch (err: any) {
+    return Response.json({ error: "leads gagal: " + err.message }, { status: 500, headers: corsHeaders });
+  }
+}
+
+/* ===== GET /api/admin/stores ===== */
+if (path === "/api/admin/stores" && request.method === "GET") {
+  const adminKey = request.headers.get("x-admin-key");
+  if (!env.ADMIN_KEY || adminKey !== env.ADMIN_KEY) {
+    return Response.json({ error: "forbidden" }, { status: 403, headers: corsHeaders });
+  }
+  try {
+    const rows = await env.DB.prepare(`
+      SELECT s.*,
+        (SELECT COUNT(*) FROM products p WHERE p.store_id = s.id) AS product_count
+      FROM stores s
+      ORDER BY s.created_at DESC
+      LIMIT 500
+    `).all();
+    return Response.json({ stores: rows.results || [] }, { headers: corsHeaders });
+  } catch (err: any) {
+    return Response.json({ error: "stores gagal: " + err.message }, { status: 500, headers: corsHeaders });
+  }
+}
+
     
     // GET /api/stores/:slug
     const storeMatch = path.match(/^\/api\/stores\/([^/]+)$/);
