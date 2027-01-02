@@ -804,7 +804,51 @@ async function verifyPin() {
     }
     return;
   }
+/* =========================================================
+   LUPA PIN
+   ========================================================= */
+function openResetPinModal() {
+  document.getElementById("resetWaInput").value = "";
+  document.getElementById("resetPinInput").value = "";
+  document.getElementById("resetPinConfirm").value = "";
+  document.getElementById("resetPinMsg").innerHTML = "";
+  document.getElementById("resetPinModal").classList.add("open");
+}
 
+async function submitResetPin() {
+  const wa = document.getElementById("resetWaInput").value.trim();
+  const newPin = document.getElementById("resetPinInput").value.trim();
+  const confirmPin = document.getElementById("resetPinConfirm").value.trim();
+  const msg = document.getElementById("resetPinMsg");
+
+  if (!wa) return alert("Nomor WhatsApp wajib diisi.");
+  if (newPin.length < 4) return alert("PIN minimal 4 digit.");
+  if (newPin !== confirmPin) return alert("Konfirmasi PIN tidak sama.");
+
+  msg.innerHTML = `<p style="font-size:12px;">Memproses...</p>`;
+  try {
+    const res = await fetch(`${API_BASE}/api/stores/reset-pin`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ slug: SELLER_SLUG, waNumber: wa, newPin })
+    });
+    const j = await res.json();
+    if (!res.ok) throw new Error(j.error || "Reset gagal");
+
+    msg.innerHTML = `
+      <div class="success-note">
+        ✅ PIN berhasil direset. Silakan login dengan PIN baru.
+      </div>
+    `;
+    setTimeout(() => {
+      closeModal("resetPinModal");
+      document.getElementById("pinInput").value = "";
+    }, 1500);
+  } catch (err) {
+    msg.innerHTML = `<p style="color:#b91c1c;font-size:12.5px;">Gagal: ${err.message}</p>`;
+  }
+}
+  
   if (pin !== MASTER_PIN) {
     alert("PIN salah.");
     return;
