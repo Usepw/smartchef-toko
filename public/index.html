@@ -284,10 +284,15 @@
       <label>PIN</label>
       <input id="pinInput" type="password" inputmode="numeric" placeholder="PIN" />
     </div>
-    <div class="actions">
+        <div class="actions">
       <button class="btn-sec" onclick="closeModal('pinModal')">Tutup</button>
       <button class="btn-primary" onclick="verifyPin()">Masuk</button>
     </div>
+    <p style="text-align:center;margin-top:10px;font-size:12px;">
+      <a href="#" onclick="openResetPinModal();return false;" style="color:var(--accent);font-weight:700;">
+        Lupa PIN?
+      </a>
+    </p>
   </div>
 </div>
 
