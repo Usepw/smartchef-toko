@@ -291,6 +291,32 @@
   </div>
 </div>
 
+  <!-- Modal Lupa PIN -->
+<div class="backdrop" id="resetPinModal">
+  <div class="modal">
+    <h3 style="margin:0 0 10px;">Reset PIN Penjual</h3>
+    <p style="font-size:12.5px;color:var(--muted);">
+      Masukkan nomor WhatsApp yang terdaftar di toko untuk verifikasi.
+    </p>
+    <div class="field">
+      <label>Nomor WhatsApp Toko</label>
+      <input id="resetWaInput" placeholder="62812xxxxxxx" />
+    </div>
+    <div class="field">
+      <label>PIN Baru (4–6 digit)</label>
+      <input id="resetPinInput" type="password" inputmode="numeric" maxlength="6" />
+    </div>
+    <div class="field">
+      <label>Konfirmasi PIN Baru</label>
+      <input id="resetPinConfirm" type="password" inputmode="numeric" maxlength="6" />
+    </div>
+    <div id="resetPinMsg"></div>
+    <div class="actions">
+      <button class="btn-sec" onclick="closeModal('resetPinModal')">Tutup</button>
+      <button class="btn-primary" onclick="submitResetPin()">Reset PIN</button>
+    </div>
+  </div>
+</div>
 <!-- Modal Atur Toko -->
 <div class="backdrop" id="storeSetupModal">
   <div class="modal">
