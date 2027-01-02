@@ -1,6 +1,7 @@
 export interface Env {
   DB: D1Database;
   MEDIA: R2Bucket;
+  ASSETS: Fetcher;
   APP_URL?: string;
   MAIN_SITE_URL?: string;
   AUTHORITY_URL?: string;
@@ -22,10 +23,28 @@ async function sha256Hex(text: string): Promise<string> {
   return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
+const RESERVED_SUBDOMAINS = [
+  "toko", "www", "lp-persiapan", "crm", "api", "admin", "mail", "ftp"
+];
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname;
+    const hostname = url.hostname.toLowerCase();
+
+    const subdomainMatch = hostname.match(/^([a-z0-9-]+)\.smartchef\.my\.id$/);
+    const subdomain = subdomainMatch ? subdomainMatch[1] : "";
+    const IS_STORE_SUBDOMAIN = Boolean(subdomain && !RESERVED_SUBDOMAINS.includes(subdomain));
+
+    // Jika subdomain adalah toko (bukan reserved) dan bukan request API/media → sajikan frontend dari ASSETS
+    if (IS_STORE_SUBDOMAIN && !path.startsWith("/api/") && !path.startsWith("/media/") && path !== "/health") {
+      try {
+        return await env.ASSETS.fetch(request);
+      } catch (e) {
+        return new Response("Frontend assets tidak tersedia. Pastikan folder /public sudah dideploy.", { status: 500 });
+      }
+    }
 
     const corsHeaders = {
       "access-control-allow-origin": "*",
@@ -44,6 +63,7 @@ export default {
         app: "smartchef-toko",
         hasDB: Boolean(env.DB),
         hasMedia: Boolean(env.MEDIA),
+        hasAssets: Boolean(env.ASSETS),
         mainSite: env.MAIN_SITE_URL || "https://smartchef.my.id",
         authoritySite: env.AUTHORITY_URL || "https://chefwarman.my.id"
       }, { headers: corsHeaders });
@@ -69,6 +89,9 @@ export default {
         if (!slug || !/^[a-z0-9-]{3,30}$/.test(slug)) {
           return Response.json({ available: false, error: "Slug tidak valid (3–30, huruf kecil, angka, strip)." }, { headers: corsHeaders });
         }
+        if (RESERVED_SUBDOMAINS.includes(slug)) {
+          return Response.json({ available: false, error: "Slug ini di-reservasi sistem." }, { headers: corsHeaders });
+        }
         const existing = await env.DB.prepare("SELECT id FROM stores WHERE id = ?").bind(slug).first();
         return Response.json({ available: !existing, slug }, { headers: corsHeaders });
       } catch (err: any) {
@@ -88,6 +111,9 @@ export default {
         }
         if (!/^[a-z0-9-]{3,30}$/.test(slug)) {
           return Response.json({ error: "Slug tidak valid." }, { status: 400, headers: corsHeaders });
+        }
+        if (RESERVED_SUBDOMAINS.includes(slug)) {
+          return Response.json({ error: "Slug ini di-reservasi sistem. Pilih lain." }, { status: 400, headers: corsHeaders });
         }
         if (pin.length < 4) {
           return Response.json({ error: "PIN minimal 4 digit." }, { status: 400, headers: corsHeaders });
@@ -242,7 +268,7 @@ export default {
       }
     }
 
-    /* ===== POST /api/leads — Unified Lead Capture ===== */
+    /* ===== POST /api/leads ===== */
     if (path === "/api/leads" && request.method === "POST") {
       try {
         const b = await request.json<any>();
