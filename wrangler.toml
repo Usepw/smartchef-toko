@@ -27,7 +27,3 @@ bucket_name = "smartchef-toko-media"
 [[routes]]
 pattern = "toko.smartchef.my.id/*"
 zone_name = "smartchef.my.id"
-
-[[routes]]
-pattern = "*.smartchef.my.id/*"
-zone_name = "smartchef.my.id"
