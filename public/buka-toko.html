@@ -99,7 +99,7 @@
       <input id="rSlug" placeholder="contoh: warung-sari" oninput="checkSlugDebounced()" />
       <div id="slugStatus" class="note"></div>
       <p class="note" style="margin-top:4px;">
-        Alamat toko Anda nanti: <strong id="slugPreview">https://{slug}.smartchef.my.id</strong>
+        Alamat toko Anda nanti: <strong id="slugPreview">https://toko.smartchef.my.id/{slug}</strong>
       </p>
     </div>
     <div class="field"><label>Jam Buka</label><input id="rHours" placeholder="07.00–19.00 WIB" /></div>
@@ -147,7 +147,7 @@ function checkSlugDebounced() {
 function updateSlugPreview() {
   const slug = document.getElementById("rSlug").value.trim().toLowerCase() || "{slug}";
   const el = document.getElementById("slugPreview");
-  if (el) el.textContent = `https://${slug}.smartchef.my.id`;
+  if (el) el.textContent = `https://toko.smartchef.my.id/${slug}`;
 }
 async function checkSlug() {
   const slug = document.getElementById("rSlug").value.trim().toLowerCase();
@@ -201,12 +201,12 @@ async function submitRegister() {
     document.getElementById("registerMsg").innerHTML = `
       <div class="success">
         ✅ Toko <strong>${name}</strong> berhasil didaftarkan!<br>
-        Alamat toko Anda: <strong>https://${slug}.smartchef.my.id</strong><br>
+        Alamat toko Anda: <strong>${API_BASE}/${slug}</strong><br>
         Mengarahkan ke halaman kelola toko...
       </div>
     `;
     setTimeout(() => {
-      window.location.href = `https://${slug}.smartchef.my.id/?seller=1`;
+      window.location.href = `${API_BASE}/${slug}/?seller=1`;
     }, 1500);
   } catch (err) {
     document.getElementById("registerMsg").innerHTML =
