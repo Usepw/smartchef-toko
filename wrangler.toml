@@ -2,6 +2,12 @@ name = "smartchef-toko"
 main = "src/index.ts"
 compatibility_date = "2026-06-01"
 
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = false
+
 [vars]
 APP_URL = "https://toko.smartchef.my.id"
 MAIN_SITE_URL = "https://smartchef.my.id"
@@ -20,4 +26,8 @@ bucket_name = "smartchef-toko-media"
 
 [[routes]]
 pattern = "toko.smartchef.my.id/*"
+zone_name = "smartchef.my.id"
+
+[[routes]]
+pattern = "*.smartchef.my.id/*"
 zone_name = "smartchef.my.id"
