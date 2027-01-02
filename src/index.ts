@@ -23,28 +23,15 @@ async function sha256Hex(text: string): Promise<string> {
   return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
-const RESERVED_SUBDOMAINS = [
-  "toko", "www", "lp-persiapan", "crm", "api", "admin", "mail", "ftp"
+const RESERVED_SLUGS = [
+  "api", "media", "health", "index.html", "buka-toko.html",
+  "buka-toko", "crm", "admin", "assets", "favicon.ico"
 ];
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname;
-    const hostname = url.hostname.toLowerCase();
-
-    const subdomainMatch = hostname.match(/^([a-z0-9-]+)\.smartchef\.my\.id$/);
-    const subdomain = subdomainMatch ? subdomainMatch[1] : "";
-    const IS_STORE_SUBDOMAIN = Boolean(subdomain && !RESERVED_SUBDOMAINS.includes(subdomain));
-
-    // Jika subdomain adalah toko (bukan reserved) dan bukan request API/media → sajikan frontend dari ASSETS
-    if (IS_STORE_SUBDOMAIN && !path.startsWith("/api/") && !path.startsWith("/media/") && path !== "/health") {
-      try {
-        return await env.ASSETS.fetch(request);
-      } catch (e) {
-        return new Response("Frontend assets tidak tersedia. Pastikan folder /public sudah dideploy.", { status: 500 });
-      }
-    }
 
     const corsHeaders = {
       "access-control-allow-origin": "*",
@@ -56,7 +43,8 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders });
     }
 
-    // /health
+    /* ===== API & HEALTH ===== */
+
     if (path === "/health") {
       return Response.json({
         ok: true,
@@ -69,7 +57,6 @@ export default {
       }, { headers: corsHeaders });
     }
 
-    // /api/stores/demo
     if (path === "/api/stores/demo") {
       return Response.json({
         slug: "dapur-bu-sari",
@@ -81,7 +68,6 @@ export default {
       }, { headers: corsHeaders });
     }
 
-    /* ===== POST /api/stores/check-slug ===== */
     if (path === "/api/stores/check-slug" && request.method === "POST") {
       try {
         const b = await request.json<any>();
@@ -89,7 +75,7 @@ export default {
         if (!slug || !/^[a-z0-9-]{3,30}$/.test(slug)) {
           return Response.json({ available: false, error: "Slug tidak valid (3–30, huruf kecil, angka, strip)." }, { headers: corsHeaders });
         }
-        if (RESERVED_SUBDOMAINS.includes(slug)) {
+        if (RESERVED_SLUGS.includes(slug)) {
           return Response.json({ available: false, error: "Slug ini di-reservasi sistem." }, { headers: corsHeaders });
         }
         const existing = await env.DB.prepare("SELECT id FROM stores WHERE id = ?").bind(slug).first();
@@ -99,7 +85,6 @@ export default {
       }
     }
 
-    /* ===== POST /api/stores/register ===== */
     if (path === "/api/stores/register" && request.method === "POST") {
       try {
         const b = await request.json<any>();
@@ -112,7 +97,7 @@ export default {
         if (!/^[a-z0-9-]{3,30}$/.test(slug)) {
           return Response.json({ error: "Slug tidak valid." }, { status: 400, headers: corsHeaders });
         }
-        if (RESERVED_SUBDOMAINS.includes(slug)) {
+        if (RESERVED_SLUGS.includes(slug)) {
           return Response.json({ error: "Slug ini di-reservasi sistem. Pilih lain." }, { status: 400, headers: corsHeaders });
         }
         if (pin.length < 4) {
@@ -143,7 +128,6 @@ export default {
       }
     }
 
-    /* ===== POST /api/stores/login ===== */
     if (path === "/api/stores/login" && request.method === "POST") {
       try {
         const b = await request.json<any>();
@@ -164,7 +148,6 @@ export default {
       }
     }
 
-    /* ===== POST /api/stores/publish ===== */
     if (path === "/api/stores/publish" && request.method === "POST") {
       try {
         const body = await request.json<any>();
@@ -222,7 +205,6 @@ export default {
       }
     }
 
-    /* ===== POST /api/stores/:slug/upload-image ===== */
     const uploadMatch = path.match(/^\/api\/stores\/([^/]+)\/upload-image$/);
     if (uploadMatch && request.method === "POST") {
       try {
@@ -248,7 +230,6 @@ export default {
       }
     }
 
-    /* ===== POST /api/admin/takedown ===== */
     if (path === "/api/admin/takedown" && request.method === "POST") {
       const adminKey = request.headers.get("x-admin-key");
       if (!env.ADMIN_KEY || adminKey !== env.ADMIN_KEY) {
@@ -268,7 +249,6 @@ export default {
       }
     }
 
-    /* ===== POST /api/leads ===== */
     if (path === "/api/leads" && request.method === "POST") {
       try {
         const b = await request.json<any>();
@@ -338,7 +318,6 @@ export default {
       }
     }
 
-    /* ===== GET /api/admin/leads ===== */
     if (path === "/api/admin/leads" && request.method === "GET") {
       const adminKey = request.headers.get("x-admin-key");
       if (!env.ADMIN_KEY || adminKey !== env.ADMIN_KEY) {
@@ -373,7 +352,6 @@ export default {
       }
     }
 
-    /* ===== GET /api/admin/leads/:id ===== */
     const leadDetailMatch = path.match(/^\/api\/admin\/leads\/([^/]+)$/);
     if (leadDetailMatch && request.method === "GET") {
       const adminKey = request.headers.get("x-admin-key");
@@ -387,7 +365,6 @@ export default {
       return Response.json({ lead, events: events.results || [] }, { headers: corsHeaders });
     }
 
-    /* ===== POST /api/admin/leads/:id/update ===== */
     const leadUpdateMatch = path.match(/^\/api\/admin\/leads\/([^/]+)\/update$/);
     if (leadUpdateMatch && request.method === "POST") {
       const adminKey = request.headers.get("x-admin-key");
@@ -414,7 +391,6 @@ export default {
       }
     }
 
-    /* ===== GET /api/admin/stores ===== */
     if (path === "/api/admin/stores" && request.method === "GET") {
       const adminKey = request.headers.get("x-admin-key");
       if (!env.ADMIN_KEY || adminKey !== env.ADMIN_KEY) {
@@ -434,7 +410,6 @@ export default {
       }
     }
 
-    /* ===== GET /api/stores/:slug ===== */
     const storeMatch = path.match(/^\/api\/stores\/([^/]+)$/);
     if (storeMatch && request.method === "GET") {
       const slug = decodeURIComponent(storeMatch[1]);
@@ -455,7 +430,6 @@ export default {
       }, { headers: corsHeaders });
     }
 
-    /* ===== GET /media/:key ===== */
     if (path.startsWith("/media/")) {
       const key = decodeURIComponent(path.replace("/media/", ""));
       const obj = await env.MEDIA.get(key);
@@ -471,9 +445,16 @@ export default {
       });
     }
 
-    return new Response(
-      "SmartChef Toko Worker aktif.\nCek /health atau /api/stores/demo",
-      { headers: { "content-type": "text/plain; charset=utf-8", ...corsHeaders } }
-    );
+    /* ===== FRONTEND (Static Assets) ===== */
+    // Jika bukan API dan bukan media, sajikan HTML dari ASSETS
+    // Frontend akan mendeteksi slug dari location.pathname (/slug atau /slug/?seller=1)
+    try {
+      return await env.ASSETS.fetch(request);
+    } catch (e) {
+      return new Response(
+        "SmartChef Toko Worker aktif.\nCek /health atau /api/stores/demo",
+        { headers: { "content-type": "text/plain; charset=utf-8", ...corsHeaders } }
+      );
+    }
   }
 };
