@@ -148,6 +148,59 @@ export default {
       }
     }
 
+        /* ===== POST /api/stores/reset-pin (self-service via WA toko) ===== */
+    if (path === "/api/stores/reset-pin" && request.method === "POST") {
+      try {
+        const b = await request.json<any>();
+        const slug = String(b.slug || "").trim().toLowerCase();
+        const waInput = normalizeWA(b.waNumber || "");
+        const newPin = String(b.newPin || "").trim();
+
+        if (!slug || !waInput || newPin.length < 4) {
+          return Response.json({ error: "slug, waNumber, dan newPin (min 4 digit) wajib" }, { status: 400, headers: corsHeaders });
+        }
+
+        const store = await env.DB.prepare("SELECT * FROM stores WHERE id = ?").bind(slug).first<any>();
+        if (!store) {
+          return Response.json({ error: "Toko tidak ditemukan" }, { status: 404, headers: corsHeaders });
+        }
+
+        const storeWA = normalizeWA(store.wa_number || "");
+        if (!storeWA || storeWA !== waInput) {
+          return Response.json({ error: "Nomor WhatsApp tidak cocok dengan data toko" }, { status: 403, headers: corsHeaders });
+        }
+
+        const newHash = await sha256Hex(newPin + "::" + slug);
+        await env.DB.prepare("UPDATE stores SET pin_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
+          .bind(newHash, slug).run();
+
+        return Response.json({ ok: true, slug }, { headers: corsHeaders });
+      } catch (err: any) {
+        return Response.json({ error: "reset-pin gagal: " + err.message }, { status: 500, headers: corsHeaders });
+      }
+    }
+
+    /* ===== POST /api/admin/reset-pin (bantuan admin) ===== */
+    if (path === "/api/admin/reset-pin" && request.method === "POST") {
+      const adminKey = request.headers.get("x-admin-key");
+      if (!env.ADMIN_KEY || adminKey !== env.ADMIN_KEY) {
+        return Response.json({ error: "forbidden" }, { status: 403, headers: corsHeaders });
+      }
+      try {
+        const b = await request.json<any>();
+        const slug = String(b.slug || "").trim().toLowerCase();
+        const newPin = String(b.newPin || "").trim();
+        if (!slug || newPin.length < 4) {
+          return Response.json({ error: "slug & newPin (min 4) wajib" }, { status: 400, headers: corsHeaders });
+        }
+        const hash = await sha256Hex(newPin + "::" + slug);
+        await env.DB.prepare("UPDATE stores SET pin_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
+          .bind(hash, slug).run();
+        return Response.json({ ok: true, slug }, { headers: corsHeaders });
+      } catch (err: any) {
+        return Response.json({ error: "admin reset-pin gagal: " + err.message }, { status: 500, headers: corsHeaders });
+      }
+    }
     if (path === "/api/stores/publish" && request.method === "POST") {
       try {
         const body = await request.json<any>();
